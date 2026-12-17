@@ -109,6 +109,9 @@ static unsigned int lastKeepAlive;
 static AVPNET_SESSION hostSession;          /* host: o que responde nas buscas */
 static unsigned int layoutSig;
 
+/* estatisticas para o log (a cada 5 s) */
+static unsigned int statSent, statSentBytes, statRecv, statRecvBytes, statLast;
+
 /* sessoes achadas pelo cliente (mesma ordem de SessionData) */
 static unsigned int sessionIp[MAX_NO_OF_SESSIONS];
 static unsigned short sessionPort[MAX_NO_OF_SESSIONS];
@@ -245,6 +248,7 @@ static void SendPacket(unsigned int ip, unsigned short port, int type, DPID from
 	h->to = to;
 	if (size > 0)
 		memcpy(buf + sizeof(AVPNET_HDR), payload, size);
+	if (type == PK_GAME) { statSent++; statSentBytes += size; }
 	ns_send(ip, port, buf, (int)sizeof(AVPNET_HDR) + size);
 }
 
@@ -331,6 +335,7 @@ static void Pump(void)
 		AVPNET_HDR *h = (AVPNET_HDR *)buf;
 		unsigned char *payload = buf + sizeof(AVPNET_HDR);
 		int psize = n - (int)sizeof(AVPNET_HDR);
+		if (n >= (int)sizeof(AVPNET_HDR) && h->type == PK_GAME) { statRecv++; statRecvBytes += psize; }
 
 		if (n < (int)sizeof(AVPNET_HDR) || h->magic != AVPNET_MAGIC)
 			continue;
@@ -447,6 +452,13 @@ static void Pump(void)
 
 	/* sinal de vida e tempos limite */
 	now = ns_time_ms();
+	if (now - statLast >= 5000) {
+		statLast = now;
+		avp_diag("rede: 5 s: jogo enviados %u (%u bytes), recebidos %u (%u bytes); %s, outros jogadores %d, rede=%d, estado=%d",
+		         statSent, statSentBytes, statRecv, statRecvBytes, netIsHost ? "host" : "cliente",
+		         netIsHost ? PeerCount() : (hostIp ? 1 : 0), (int)AvP.Network, (int)netGameData.myGameState);
+		statSent = statSentBytes = statRecv = statRecvBytes = 0;
+	}
 	if (now - lastKeepAlive >= AVPNET_KEEPALIVE) {
 		lastKeepAlive = now;
 		if (netIsHost) {

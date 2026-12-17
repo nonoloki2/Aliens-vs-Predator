@@ -1068,6 +1068,8 @@ static void ProcessSystemMessage(char *msgP,unsigned int msgSize)
 static void AddPlayerToGame(DPID id, char* name)
 {
 	int freePlayerIndex;
+	extern void avp_diag(const char *fmt, ...);
+	avp_diag("rede: host registra o jogador %d (%s) na partida", (int)id, name ? name : "?"); /* [Claude] co-op */
 
 	LOCALASSERT(AvP.Network==I_Host);			
 
@@ -5450,6 +5452,7 @@ void AddNetMsg_SpotOtherSound(enum soundindex SoundIndex,VECTORCH *position,int 
   ----------------------------------------------------------------------*/
 static void ProcessNetMsg_GameDescription(NETMESSAGE_GAMEDESCRIPTION *messagePtr)
 {	
+	{ extern void avp_diag(const char *fmt, ...); static int n = 0; if (n++ < 3) avp_diag("rede: descricao do jogo recebida (rede=%d, estado=%d)", (int)AvP.Network, (int)netGameData.myGameState); } /* [Claude] co-op */
 	/* should only get this if we're not the host, and we're in start-up state */
 	if(AvP.Network!=I_Peer)
 	{
