@@ -30,7 +30,7 @@ include $(DEVKITPRO)/libnx/switch_rules
 #     - icon.jpg
 #     - <libnx folder>/default_icon.jpg
 #---------------------------------------------------------------------------------
-TARGET		:=	AvP_Gold
+TARGET		:=	AvP_Gold_Coop
 BUILD		:=	build
 SOURCES		:=  source
 DATA		:=	data
@@ -38,7 +38,7 @@ INCLUDES	:=	-Isrc/include -Isrc/avp -Isrc/avp/win95 -Isrc/avp/win95/gadgets -Isr
 EXEFS_SRC	:=	exefs_src
 #ROMFS	:=	romfs
 
-APP_TITLE := Alien vs. Predator Gold
+APP_TITLE := AvP Gold Co-op (teste)
 APP_VERSION := 0.1.0-beta
 APP_AUTHOR := M4xw, nonoloki2 - (c) 1999-2000 Rebellion
 
@@ -53,7 +53,7 @@ ifeq ($(LTO),1)
 ARCH	+=	-flto=auto -fno-fat-lto-objects
 endif
 
-DEFINES := -DUSE_OPENGL_ES=1 
+DEFINES := -DUSE_OPENGL_ES=1 -DAVP_COOP_BUILD=1 
 
 CFLAGS	:=	-g -Wall -O3 -ftree-vectorize -ffast-math -funsafe-math-optimizations -ffunction-sections \
 			$(ARCH) $(DEFINES)
@@ -275,6 +275,7 @@ export OFILES 	:=	src/avp/ai_sight.o \
 					src/module.o \
 					src/morph.o \
 					src/net.o \
+					src/net_sock.o \
 					src/nxlink.o \
 					src/object.o \
 					src/oglfunc.o \

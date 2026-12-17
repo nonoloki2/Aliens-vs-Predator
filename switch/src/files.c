@@ -913,7 +913,11 @@ void InitGameDirectories(char *argv0)
 	localdir = (char *)malloc(strlen(homedir)+10);
 	strcpy(localdir, homedir);
 	strcat(localdir, "/");
+#if defined(AVP_COOP_BUILD)
+	strcat(localdir, ".avp_coop"); /* [Claude] co-op: perfis e configuracoes separados da versao estavel */
+#else
 	strcat(localdir, ".avp");
+#endif
 	
 	tmp = NULL;
 	

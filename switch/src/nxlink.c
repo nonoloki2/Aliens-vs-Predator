@@ -131,7 +131,11 @@ void avp_diag_out_of_memory(const char *what, size_t bytes)
 
 static FILE *open_log(FILE *reuse)
 {
+#if defined(AVP_COOP_BUILD)
+    static const char *paths[] = { "sdmc:/switch/avp/avp_log_coop.txt", "sdmc:/avp_log_coop.txt" };
+#else
     static const char *paths[] = { "sdmc:/switch/avp/avp_log.txt", "sdmc:/avp_log.txt" };
+#endif
     for (unsigned i = 0; i < sizeof(paths) / sizeof(paths[0]); i++) {
         FILE *f = reuse ? freopen(paths[i], "w", reuse) : fopen(paths[i], "w");
         if (f != NULL) {
@@ -180,8 +184,13 @@ void setup_nxlink(void)
     g_t0 = armGetSystemTick();
 
     /* Guarda o log da execucao anterior antes de criar o novo. */
+#if defined(AVP_COOP_BUILD)
+    remove("sdmc:/switch/avp/avp_log_coop_anterior.txt");
+    rename("sdmc:/switch/avp/avp_log_coop.txt", "sdmc:/switch/avp/avp_log_coop_anterior.txt");
+#else
     remove("sdmc:/switch/avp/avp_log_anterior.txt");
     rename("sdmc:/switch/avp/avp_log.txt", "sdmc:/switch/avp/avp_log_anterior.txt");
+#endif
 
     socketInitializeDefault();
     if (nxlinkStdio() < 0) {

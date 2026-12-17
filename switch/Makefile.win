@@ -9,14 +9,14 @@ CXX      := clang++
 
 INCLUDES := -Isrc/pc -Isrc/include -Isrc/avp -Isrc/avp/win95 -Isrc/avp/win95/gadgets -Isrc/avp/support \
             -Isrc/avp/win95/frontend -Isrc/win95 -Isrc
-DEFINES  := -DUSE_OPENGL_ES=1 -DAVP_PC=1 -UWIN32 -U__WIN32__ -include src/pc/pc_compat.h
+DEFINES  := -DUSE_OPENGL_ES=1 -DAVP_PC=1 -DAVP_COOP_BUILD=1 -UWIN32 -U__WIN32__ -include src/pc/pc_compat.h
 SDLCFLAGS := $(shell pkg-config --cflags sdl2)
 FFCFLAGS  := $(shell pkg-config --cflags libavformat libavcodec libswscale libswresample libavutil openal)
 
-CFLAGS   := -g -O2 -ffast-math $(DEFINES) $(INCLUDES) $(SDLCFLAGS) $(FFCFLAGS) -std=gnu17 -fcommon \
+CFLAGS   := -g -O2 -ffast-math -mno-ms-bitfields $(DEFINES) $(INCLUDES) $(SDLCFLAGS) $(FFCFLAGS) -std=gnu17 -fcommon \
             -Wno-incompatible-pointer-types -Wno-implicit-function-declaration -Wno-int-conversion \
             -Wno-return-mismatch -Wno-everything
-CXXFLAGS := -g -O2 -ffast-math $(DEFINES) $(INCLUDES) $(SDLCFLAGS) -std=gnu++17 -fno-rtti -fno-exceptions \
+CXXFLAGS := -g -O2 -ffast-math -mno-ms-bitfields $(DEFINES) $(INCLUDES) $(SDLCFLAGS) -std=gnu++17 -fno-rtti -fno-exceptions \
             -fpermissive -Wno-narrowing -Wno-everything
 
 LIBS     := $(shell pkg-config --libs sdl2) $(shell pkg-config --libs openal libavformat libavcodec libswscale libswresample libavutil) \
@@ -190,6 +190,7 @@ SRCOBJS  := \
   src/module.o \
   src/morph.o \
   src/net.o \
+  src/net_sock.o \
   src/object.o \
   src/oglfunc.o \
   src/openal.o \

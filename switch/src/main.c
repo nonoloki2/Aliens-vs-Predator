@@ -151,7 +151,11 @@ static int AvpGraphicsModeApplied = -1;
 static int FramebufferBaseWidth, FramebufferBaseHeight; /* tela, sem supersampling */
 static int FramebufferMaxSize;
 
+#if defined(AVP_COOP_BUILD)
+#define AVP_GRAPHICSMODE_FILE "sdmc:/switch/avp/modo_grafico_coop.txt" /* co-op: nao mexe no da versao estavel */
+#else
 #define AVP_GRAPHICSMODE_FILE "sdmc:/switch/avp/modo_grafico.txt"
+#endif
 
 static void AvpLoadGraphicsMode(void)
 {

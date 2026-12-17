@@ -1,2 +1,12 @@
 build-pc/
 AvP_Gold_PC.exe
+*.o
+*.d
+*.elf
+*.lst
+*.map
+*.nacp
+*.nro
+*.nso
+*.pfs0
+exefs/
