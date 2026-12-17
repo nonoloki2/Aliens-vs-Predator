@@ -1,0 +1,111 @@
+# Aliens versus Predator Gold — Nintendo Switch
+
+**Port não oficial (homebrew) do clássico de 1999 da Rebellion, revivido para o Nintendo Switch com vídeo, música, som completos e otimizações feitas sob medida para o hardware do console.**
+
+[![Baixar](https://img.shields.io/github/v/release/nonoloki2/Aliens-vs-Predator?label=baixar&style=for-the-badge)](https://github.com/nonoloki2/Aliens-vs-Predator/releases/latest)
+![Plataforma](https://img.shields.io/badge/plataforma-Nintendo%20Switch%20(Atmosph%C3%A8re)-e60012?style=for-the-badge)
+![Estado](https://img.shields.io/badge/estado-beta-orange?style=for-the-badge)
+
+### ➜ [Baixar a versão mais recente](https://github.com/nonoloki2/Aliens-vs-Predator/releases/latest)
+
+> Os dados do jogo **não** estão incluídos. Você precisa da sua própria cópia para PC: Steam *Aliens versus Predator Classic 2000* ou a edição Gold em CD. O pacote traz um script que monta o cartão SD a partir dela.
+
+*English summary at the end of this page.*
+
+---
+
+## O que é
+
+*Aliens versus Predator Gold* (Rebellion / Fox Interactive, 1999) é o FPS das três espécies: Marine, Predador e Alien. A Rebellion liberou o código-fonte para uso não comercial. Ele passou pelo port para Linux do icculus.org e chegou ao Switch em 2019, pelas mãos de **M4xw**. Aquele port compilava, mas parou no tempo: sem vídeos, sem música e com problemas de 64 bits que só aparecem no hardware real.
+
+Esta versão retoma o trabalho do M4xw em 2026. O objetivo é que o jogo rode bem, de forma estável e com a atmosfera do filme, no Switch de verdade.
+
+## Gráficos: a atmosfera das placas 3dfx Voodoo
+
+Em 1999, jogar AvP numa placa **3dfx Voodoo** era a experiência definitiva: texturas macias em vez de pixels quadrados, bordas suavizadas e corredores escuros. Este port persegue esse visual com o hardware do Switch:
+
+| Recurso | O que faz |
+| --- | --- |
+| **Resolução nativa** | 1280×720 no portátil e 1920×1080 no dock. O port antigo partia de 640×480 ampliado. |
+| **Supersampling ajustável** | Desenha internamente acima da resolução da tela e reduz, o que suaviza as bordas como um anti-serrilhado. Padrão 1,5×, ajustável de 1× a 2× por arquivo. |
+| **Filtragem trilinear com mipmaps** | Texturas distantes sem cintilar e sem "chuvisco", com transição suave entre níveis de detalhe. |
+| **Neblina por pixel na GPU** | Os corredores distantes se fundem aos poucos na escuridão. Calculada no shader, sem custo para a CPU, e desligável. |
+| **Vídeos nos monitores das fases** | As mensagens em vídeo dentro das fases voltaram a tocar, com som que cai com a distância. |
+
+## Otimizações: compilado para o Switch, não para um PC genérico
+
+A engine original engasga até em PCs modernos quando uma granada despedaça vários Aliens de uma vez. Cada pedaço vira um objeto de física completo, e as luzes das explosões são recalculadas vértice a vértice. Aqui o jogo foi ajustado ao Switch:
+
+- **Compilado para o processador exato do console:** Cortex-A57 do Tegra X1, com as extensões CRC e Crypto, e **LTO**, que otimiza o programa inteiro de uma vez, como um kernel compilado para a própria máquina.
+- **Explosões sem engasgo:**
+  - no máximo 32 pedaços de corpo ativos; o mais antigo some derretendo;
+  - pedaços parados no chão "dormem" e saem da física e das colisões;
+  - explosões próximas compartilham uma luz dinâmica, com no máximo 4 ativas.
+- **CPU a 1785 MHz durante os carregamentos**, pelo recurso oficial do sistema, o mesmo dos jogos comerciais.
+- **Medição embutida:** o jogo registra quadros por segundo e o tempo de cada etapa (simulação, desenho e entrega à GPU). Todas as otimizações foram decididas com esses números, não no chute.
+
+Numa sessão de 20 minutos em 720p, feita **antes** da última otimização de GPU, a simulação custava 1,3 ms por quadro, com a CPU sobrando, e a média ficou em 51 fps. A versão atual reduz o supersampling de 2× para 1,5×, cerca de 44% menos pixels por quadro.
+
+## Som, música e vídeo
+
+- **Decodificador de vídeo reescrito** para o FFmpeg 7.1: logos da Fox e da Rebellion, fundo animado do menu, abertura de cada campanha (o pesadelo do Marine com o facehugger) e finais.
+- **Música:** a trilha de entrada e as faixas de cada fase, que no PC vinham do CD e no Switch saem dos arquivos da versão Classic.
+- **Sons das fases restaurados:** alavancas, elevadores, ventiladores e som ambiente estavam mudos por um bug de 64 bits na leitura dos mapas.
+
+## Estabilidade e controles
+
+- **Bugs de 64 bits corrigidos:**
+  - campos de 4 bytes dos arquivos de fase eram lidos como 8, o que quebrava sons e luzes;
+  - ponteiros de vídeo eram truncados;
+  - uma cópia de vídeo corrompia a memória no fim de cada fase e derrubava o jogo.
+- **Controles do Switch:** Joy-Con, Pro Controller e outros aceitos pelo Atmosphère. Botões padrão para as três espécies, A e B nos menus, e "Sair" volta ao Homebrew Menu.
+- **Proteção contra falta de memória:** aberto pelo Álbum (modo applet), o jogo explica como abrir em modo de título em vez de travar o console.
+
+## Ajustes de jogabilidade
+
+- **Alien:** o bote tem metade do alcance e é mais lento no ar. Continua letal, mas mata pela surpresa, como no filme, e não por saltos impossíveis.
+- **Marine:** toda fase da campanha começa com o Pulse Rifle e as duas pistolas com carregador cheio + 6, e com o lança-chamas cheio + 4.
+
+## Instalação
+
+1. Baixe o `.zip` da [página de releases](https://github.com/nonoloki2/Aliens-vs-Predator/releases/latest).
+2. No PC, rode `preparar_sd.ps1` apontando para a pasta do jogo. Ele copia só o necessário, com nomes em minúsculas, sem alterar a sua instalação.
+3. Coloque o `AvP_Gold.nro` na mesma pasta e copie tudo para `/switch/avp/` no cartão SD.
+4. **Abra em modo de título:** segure **R** ao abrir qualquer jogo instalado e abra o AvP pelo Homebrew Menu.
+
+Instruções completas, controles e opções estão no `LEIA-ME.txt` do pacote.
+
+## Estado
+
+**Beta.** Testado em hardware: campanha do Marine. Ainda não testados: campanhas do Predador e do Alien e o multiplayer. Achou um problema? Abra uma [issue](https://github.com/nonoloki2/Aliens-vs-Predator/issues) e anexe `/switch/avp/avp_log.txt`.
+
+Código-fonte do Switch: branch [`claude/switch`](https://github.com/nonoloki2/Aliens-vs-Predator/tree/claude/switch), pasta `switch/`. Esta branch `master` também guarda um porte experimental para o **Nintendo Wii**, em pausa.
+
+## Créditos
+
+- **Rebellion Developments**: criadores e donos de *Aliens versus Predator Gold* e do código-fonte (© 1999–2000). Publicado originalmente pela **Fox Interactive**.
+- **Port Linux/Mac** ([icculus.org/avp](https://icculus.org/avp/)): Tim Beckmann, Chuck Mason e colaboradores.
+- **Port MorphOS:** reprodução de vídeos.
+- **M4xw:** port para Nintendo Switch (2019), a base desta versão.
+- **nonoloki2:** versão 2026 (vídeo, som, correções, otimizações e ajustes), com ajuda de IA (Claude).
+
+## Licença
+
+> The source code to Aliens Vs Predator is copyright (c) 1999-2000 Rebellion and is provided as is with no warranty for its suitability for use. You may not use this source code in full or in part for commercial purposes. Any use must include a clearly visible credit to Rebellion as the creators and owners, and reiteration of this license.
+>
+> Any changes made after the fact are not copyright Rebellion and are provided as is with no warranty for its suitability for use. You still may not use this source code in full or in part for commercial purposes.
+
+Projeto gratuito e sem fins comerciais. Não é afiliado à Rebellion, à Fox, à Disney nem à Nintendo.
+
+---
+
+## English summary
+
+Unofficial homebrew port of **Aliens versus Predator Gold** (Rebellion, 1999) for the **Nintendo Switch** (Atmosphère), built on M4xw's 2019 port. **Game data is not included**: you need your own PC copy (Steam *Classic 2000* or the Gold CD).
+
+- **Graphics:** native 720p/1080p, adjustable supersampling, trilinear filtering with mipmaps, per-pixel distance fog. The goal is the soft look of the 3dfx Voodoo cards.
+- **Performance:** built for the Switch's Cortex-A57 with LTO; capped and sleeping gibs; merged explosion lights; CPU boost while loading; built-in frame profiler.
+- **Audio/video:** FFmpeg 7.1 video decoder (intros, menu, campaign cutscenes, in-level video messages), level and menu music, and level sounds restored after 64-bit fixes.
+- **Controls and stability:** Switch controllers, several 64-bit crash fixes, clear message instead of a crash in applet mode.
+
+Beta: the Marine campaign is tested; Predator, Alien and multiplayer are not. [Download the latest release](https://github.com/nonoloki2/Aliens-vs-Predator/releases/latest).
