@@ -878,7 +878,7 @@ DISPLAYBLOCK *MakeHierarchicalDebris(STRATEGYBLOCK *parent_sbPtr,SECTION_DATA *r
 	
 	if( (NumActiveBlocks > maxobjects-5) || (NumActiveStBlocks > maxstblocks-5)) return NULL;
 
-#if defined(__SWITCH__)
+#if defined(__SWITCH__) || defined(AVP_PC) /* regras iguais no PC (co-op) */
 	/* [Claude 17/12/2026] Fase 5 do plano (quedas de quadro em explosoes): no maximo
 	 * HDEBRIS_SWITCH_MAX pedacos de corpo ativos. Cada pedaco e um objeto de fisica completo que
 	 * vive 8 s; varias explosoes seguidas somavam dezenas deles. Ao passar do limite, o pedaco mais
@@ -1576,7 +1576,7 @@ void HierarchicalFragmentBehaviour(STRATEGYBLOCK *sptr)
 		}
 	}
 
-#if defined(__SWITCH__)
+#if defined(__SWITCH__) || defined(AVP_PC)
 	/* [Claude 17/12/2026] Fase 5: pedaco parado no chao por 1/2 s "dorme". IsStatic tira o pedaco
 	 * da colisao e da gravidade (dynamics.c so atualiza a posicao de desenho) e
 	 * OnlyCollideWithEnvironment impede que ele vire obstaculo para o jogador e os inimigos. */

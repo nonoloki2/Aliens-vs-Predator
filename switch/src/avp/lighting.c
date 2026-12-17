@@ -282,7 +282,7 @@ void MakeLightElement(VECTORCH *positionPtr, enum LIGHTELEMENT_BEHAVIOUR_ID beha
 	LIGHTELEMENT *lightElementPtr;
 	LIGHTBLOCK *lightPtr;
 
-#if defined(__SWITCH__)
+#if defined(__SWITCH__) || defined(AVP_PC)
 	/* [Claude 17/12/2026] Fase 5, item 4 (uma luz por explosao): cada luz dinamica e calculada
 	 * vertice a vertice na CPU. Explosoes em cadeia (granadas, Aliens estourando juntos) criavam uma
 	 * luz cada. Agora uma explosao a menos de 3 m de outra recente reaproveita (e renova) aquela

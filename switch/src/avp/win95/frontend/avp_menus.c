@@ -808,7 +808,7 @@ extern void AvP_UpdateMenus(void)
 		}
 	}
 
-#if defined(__SWITCH__)
+#if defined(__SWITCH__) || defined(AVP_PC)
 	/* [Claude 17/12/2026] Menu de pausa legivel: a fonte de 15 pixels foi feita para 640x480 e no
 	 * Switch o menu era desenhado em 1280x720 / 1920x1080. Desenha numa tela virtual de 300 linhas
 	 * (533x300): 2,4x maior no portatil e 3,6x na TV. A tela dos controles (mais alta) e qualquer
@@ -949,7 +949,7 @@ extern void AvP_UpdateMenus(void)
 			break;
 		}
 	}
-#if defined(__SWITCH__)
+#if defined(__SWITCH__) || defined(AVP_PC)
 	{
 		extern void AvP_VirtualScreen_End(void);
 		AvP_VirtualScreen_End();
@@ -4964,7 +4964,7 @@ extern void DrawMainMenusBackdrop(void)
 	{
 		DrawAvPMenuGfx(AVPMENUGFX_BACKDROP,0,0,ONE_FIXED+1,AVPMENUFORMAT_LEFTJUSTIFIED);
 	}
-#if defined(__SWITCH__)
+#if defined(__SWITCH__) || defined(AVP_PC)
 	/* [Claude 16/12/2026] O PlayMenuBackgroundBink ja limpa a tela antes de desenhar o video, e o
 	 * ScreenBuffer do DirectDraw nao existe neste port: as faixas pretas abaixo escreviam num ponteiro
 	 * invalido e derrubavam o jogo logo depois dos logos (Show_Presents). */

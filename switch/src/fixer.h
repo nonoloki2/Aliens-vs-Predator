@@ -130,7 +130,7 @@ typedef struct PALETTEENTRY
 	BYTE peFlags;
 } PALETTEENTRY;
 
-#if !defined(__INTEL_COMPILER)
+#if !defined(__INTEL_COMPILER) && !defined(__MINGW32__) /* [Claude] o MinGW ja define __int64 */
 typedef int64_t __int64;
 #else
 typedef __int64 int64_t;

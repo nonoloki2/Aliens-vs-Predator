@@ -76,7 +76,7 @@ AvP_GameStats_Stored DefaultLevelGameStats = {
 #define COLOUR_RED		(0xffff0000)
 #define COLOUR_GREEN	(0xff00ff00)
 
-#if defined(__SWITCH__)
+#if defined(__SWITCH__) || defined(AVP_PC)
 /* [Claude 17/12/2026] No Switch a tela de estatisticas usa uma tela virtual pequena (letras
  * grandes); com menos de 400 linhas o espacamento original (12) sobreporia a fonte de 15. */
 #define NEWLINE_SPACING	(15)
@@ -858,7 +858,7 @@ void DoFailedLevelStatisticsScreen(void)
 {
 	extern int deathFadeLevel;
 	D3D_FadeDownScreen(deathFadeLevel,0);
-#if defined(__SWITCH__)
+#if defined(__SWITCH__) || defined(AVP_PC)
 	{
 		/* [Claude 17/12/2026] letras grandes (ver AvP_VirtualScreen_Begin em opengl.c) */
 		extern int AvP_VirtualScreen_Begin(int virtualHeight);
@@ -871,7 +871,7 @@ void DoFailedLevelStatisticsScreen(void)
 	{
 		RenderStringCentred(GetTextString(TEXTSTRING_MULTIPLAYER_PRESSKEYTORESTARTGAME),ScreenDescriptorBlock.SDB_Width/2,ScreenDescriptorBlock.SDB_Height-20,0xffffffff);
 	}
-#if defined(__SWITCH__)
+#if defined(__SWITCH__) || defined(AVP_PC)
 	{
 		extern void AvP_VirtualScreen_End(void);
 		AvP_VirtualScreen_End();

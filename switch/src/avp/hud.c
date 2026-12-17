@@ -581,7 +581,7 @@ void DoCompletedLevelStatisticsScreen(void)
 		AvP.MainLoopRunning = 0;
 	}
 	D3D_FadeDownScreen(0,0);
-#if defined(__SWITCH__)
+#if defined(__SWITCH__) || defined(AVP_PC)
 	{
 		/* [Claude 17/12/2026] sumario da missao com letras grandes (ver AvP_VirtualScreen_Begin
 		 * em opengl.c): tela virtual do tamanho exato do conteudo, entre 360 e 480 linhas */
@@ -592,7 +592,7 @@ void DoCompletedLevelStatisticsScreen(void)
 #endif
 	DoStatisticsScreen(1);
 	RenderStringCentred(GetTextString(TEXTSTRING_COMPLETEDLEVEL_PRESSAKEY),ScreenDescriptorBlock.SDB_Width/2,ScreenDescriptorBlock.SDB_Height-20,0xffffffff);
-#if defined(__SWITCH__)
+#if defined(__SWITCH__) || defined(AVP_PC)
 	{
 		extern void AvP_VirtualScreen_End(void);
 		AvP_VirtualScreen_End();

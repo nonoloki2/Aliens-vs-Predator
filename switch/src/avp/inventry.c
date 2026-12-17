@@ -526,7 +526,7 @@ void InitialisePlayersInventory(PLAYER_STATUS *playerStatusPtr)
     	        	playerStatusPtr->WeaponSlot[a].SecondaryMagazinesRemaining=0;
 				}
             	playerStatusPtr->WeaponSlot[a].Possessed=1;
-#if defined(__SWITCH__)
+#if defined(__SWITCH__) || defined(AVP_PC)
 				/* [Claude 17/12/2026] Pedido do usuario: em todas as fases da campanha do Marine ele
 				 * comeca com carregador cheio + 6 de reserva no Pulse Rifle e nas duas pistolas, e
 				 * tanque cheio + 4 de reserva no lanca-chamas. LoadAllWeapons (fim desta funcao) tira

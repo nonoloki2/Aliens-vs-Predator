@@ -4638,7 +4638,7 @@ TEMPLATE_AMMO_DATA		TemplateAmmo[MAX_NO_OF_AMMO_TEMPLATES] =
 	},
 	/* AMMO_SMARTGUN */
 	{
-#if defined(__SWITCH__)
+#if defined(__SWITCH__) || defined(AVP_PC)
 		800*65536, /* [Claude 17/12/2026] pedido do usuario: 500 + 300 balas por carregador */
 #else
 		500*65536,
@@ -4697,7 +4697,7 @@ TEMPLATE_AMMO_DATA		TemplateAmmo[MAX_NO_OF_AMMO_TEMPLATES] =
 	},
 	/* AMMO_FLAMETHROWER */
 	{
-#if defined(__SWITCH__)
+#if defined(__SWITCH__) || defined(AVP_PC)
 		600*65536, /* [Claude 17/12/2026] pedido do usuario: 600 de gas por tanque (era 100), como no filme */
 #else
 		100*65536,
