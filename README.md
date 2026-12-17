@@ -22,15 +22,37 @@ Esta versão retoma o trabalho do M4xw em 2026. O objetivo é que o jogo rode be
 
 ## Gráficos: a atmosfera das placas 3dfx Voodoo
 
-Em 1999, jogar AvP numa placa **3dfx Voodoo** era a experiência definitiva: texturas macias em vez de pixels quadrados, bordas suavizadas e corredores escuros. Este port persegue esse visual com o hardware do Switch:
+Em 1999, jogar AvP numa placa **3dfx Voodoo** era a experiência definitiva: texturas macias em vez de pixels quadrados, bordas suavizadas, corredores escuros e aquela bola de luz vermelha pulsando em volta das lâmpadas de alarme. Este port recria esse visual com o hardware do Switch.
+
+Em **Audio/Visual Options** (no menu principal e na pausa) o jogador escolhe o **Graphics Mode**:
+
+- **Performance:** taxa de quadros mais estável, com supersampling de 1,5×.
+- **Voodoo 3 3000 Mode:** homenagem à 3dfx Voodoo3 3000. É o visual completo, um pouco mais pesado para a GPU.
 
 | Recurso | O que faz |
 | --- | --- |
 | **Resolução nativa** | 1280×720 no portátil e 1920×1080 no dock. O port antigo partia de 640×480 ampliado. |
-| **Supersampling ajustável** | Desenha internamente acima da resolução da tela e reduz, o que suaviza as bordas como um anti-serrilhado. Padrão 1,5×, ajustável de 1× a 2× por arquivo. |
+| **Supersampling** | Desenha internamente acima da resolução da tela e reduz, o que suaviza as bordas como um anti-serrilhado. 1,5× no Performance, 2× no Voodoo 3 3000 Mode. |
+| **Saída de 16 bits da Voodoo3** *(Voodoo 3 3000 Mode)* | A Voodoo3 desenhava em 16 bits com pontilhado, e um filtro na saída de vídeo misturava os vizinhos. O resultado era a imagem macia e granulada que a 3dfx vendia como "22 bits". Aqui o mesmo processo roda num shader: cor RGB565 com pontilhado de Bayer 4×4, média 2×2 e um leve filtro vertical. |
+| **Halo nas luzes** *(Voodoo 3 3000 Mode)* | A parte brilhante da cena é copiada numa imagem bem pequena, desfocada e somada por cima: um brilho largo e macio, forte nas luzes vermelhas e verdes, médio nas azuis e discreto nas brancas. O HUD e os menus ficam de fora e continuam nítidos. |
+| **Coronas de luz** | As "bolas" de luz em volta das lâmpadas, que pulsam com o brilho delas, voltaram com a força original. |
 | **Filtragem trilinear com mipmaps** | Texturas distantes sem cintilar e sem "chuvisco", com transição suave entre níveis de detalhe. |
 | **Neblina por pixel na GPU** | Os corredores distantes se fundem aos poucos na escuridão. Calculada no shader, sem custo para a CPU, e desligável. |
-| **Vídeos nos monitores das fases** | As mensagens em vídeo dentro das fases voltaram a tocar, com som que cai com a distância. |
+| **Vídeos nos monitores das fases** | As mensagens em vídeo dentro das fases voltaram a tocar, como a fala do comandante no início da campanha do Marine, com som que cai com a distância. |
+
+Ajuste fino sem recompilar, por arquivos de texto em `/switch/avp/` no cartão:
+- **`halo.txt`:** "intensidade limiar", padrão `1.3 0.5`; `0` desliga o halo.
+- **`voodoo.txt`:** "16bits filtro", padrão `1 0.12`; `0 0` desliga os dois.
+
+## Capturas no Switch
+
+| | |
+| --- | --- |
+| ![Seleção de perfil](docs/screenshots/01-perfil.jpg) | ![Seleção de episódio](docs/screenshots/02-episodios.jpg) |
+| ![Seleção de espécie](docs/screenshots/03-especies.jpg) | ![Abertura](docs/screenshots/04-abertura-1.jpg) |
+| ![Abertura](docs/screenshots/05-abertura-2.jpg) | ![Abertura](docs/screenshots/06-abertura-3.jpg) |
+| ![Abertura](docs/screenshots/07-abertura-4.jpg) | ![Visão do Predador](docs/screenshots/08-visao-predador-1.jpg) |
+| ![Visão do Predador](docs/screenshots/09-visao-predador-2.jpg) | |
 
 ## Otimizações: compilado para o Switch, não para um PC genérico
 
@@ -54,6 +76,9 @@ Numa sessão de 20 minutos em 720p, feita **antes** da última otimização de G
 
 ## Estabilidade e controles
 
+- **Fim do crash de fim de fase de quase 30 anos:** desde o Windows 98, e até na versão Classic 2000 da Steam, o jogo às vezes fechava sozinho ao terminar uma fase. A causa: cada som tocando guarda um ponteiro para o objeto que o tocou, e o código original só parava os sons *depois* de liberar esses objetos. Ao parar, o som escrevia em memória já liberada e corrompia o heap. Agora todos os sons param antes de qualquer objeto ser liberado.
+- **Letras legíveis:** o menu de pausa e o sumário da missão foram ampliados para leitura na tela do portátil e na TV.
+- **Música no portátil:** nos alto-falantes do console a música das fases toca a 50% para não estourar. Na TV fica em 100%, e a troca é automática ao encaixar ou tirar do dock.
 - **Bugs de 64 bits corrigidos:**
   - campos de 4 bytes dos arquivos de fase eram lidos como 8, o que quebrava sons e luzes;
   - ponteiros de vídeo eram truncados;
@@ -65,6 +90,8 @@ Numa sessão de 20 minutos em 720p, feita **antes** da última otimização de G
 
 - **Alien:** o bote tem metade do alcance e é mais lento no ar. Continua letal, mas mata pela surpresa, como no filme, e não por saltos impossíveis.
 - **Marine:** toda fase da campanha começa com o Pulse Rifle e as duas pistolas com carregador cheio + 6, e com o lança-chamas cheio + 4.
+- **Lança-chamas com 600 de gás por tanque** (eram 100). No filme dava para usar o lança-chamas à vontade; no jogo original ele acabava rápido demais.
+- **Smartgun com 800 balas por carregador** (eram 500).
 
 ## Instalação
 
@@ -87,7 +114,12 @@ Código-fonte do Switch: branch [`claude/switch`](https://github.com/nonoloki2/A
 - **Port Linux/Mac** ([icculus.org/avp](https://icculus.org/avp/)): Tim Beckmann, Chuck Mason e colaboradores.
 - **Port MorphOS:** reprodução de vídeos.
 - **M4xw:** port para Nintendo Switch (2019), a base desta versão.
-- **nonoloki2:** versão 2026 (vídeo, som, correções, otimizações e ajustes), com ajuda de IA (Claude).
+- **nonoloki2:** versão 2026: direção do projeto, testes no console e no dock, e todas as decisões de jogabilidade e de visual.
+- **Claude (Anthropic):** programação da versão 2026 junto com o nonoloki2: vídeo e som, correções de 64 bits, a correção do crash de fim de fase, otimizações e o visual Voodoo.
+
+### Agradecimento especial
+
+Ao **Claude**, pelos efeitos que antes só a **3dfx Voodoo** conseguia reproduzir. A saída de 16 bits com o filtro da Voodoo3, o halo nas luzes e as coronas pulsando nas lâmpadas vermelhas e verdes devolveram ao AvP a atmosfera de 1999. No console, ficou até melhor que a lembrança da placa original.
 
 ## Licença
 
@@ -103,7 +135,10 @@ Projeto gratuito e sem fins comerciais. Não é afiliado à Rebellion, à Fox, �
 
 Unofficial homebrew port of **Aliens versus Predator Gold** (Rebellion, 1999) for the **Nintendo Switch** (Atmosphère), built on M4xw's 2019 port. **Game data is not included**: you need your own PC copy (Steam *Classic 2000* or the Gold CD).
 
-- **Graphics:** native 720p/1080p, adjustable supersampling, trilinear filtering with mipmaps, per-pixel distance fog. The goal is the soft look of the 3dfx Voodoo cards.
+- **Graphics:** native 720p/1080p, supersampling, trilinear filtering with mipmaps, per-pixel distance fog and restored light coronas. A **Voodoo 3 3000 Mode** (Audio/Visual Options) recreates the 3dfx Voodoo3 look: 16-bit dithered output with the Voodoo3 "22-bit" filter, and light halos.
+- **Stability:** fixes the random crash at the end of a level that had existed since the 1999 PC release: sounds now stop before the objects that own them are freed.
+- **Gameplay:** flamethrower tank 600 (was 100), Smartgun magazine 800 (was 500).
+- **Credits:** 2026 version by nonoloki2 with Claude (Anthropic), with special thanks to Claude for the Voodoo effects.
 - **Performance:** built for the Switch's Cortex-A57 with LTO; capped and sleeping gibs; merged explosion lights; CPU boost while loading; built-in frame profiler.
 - **Audio/video:** FFmpeg 7.1 video decoder (intros, menu, campaign cutscenes, in-level video messages), level and menu music, and level sounds restored after 64-bit fixes.
 - **Controls and stability:** Switch controllers, several 64-bit crash fixes, clear message instead of a crash in applet mode.
