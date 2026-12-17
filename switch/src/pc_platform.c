@@ -123,3 +123,14 @@ void pc_install_crash_handler(void)
 {
     SetUnhandledExceptionFilter(pc_crash_handler);
 }
+
+/* Saida rapida do PC (registrada com atexit depois do SDL_Quit, entao roda antes dele): grava o
+ * log e encerra o processo sem descarregar as DLLs, onde o encerramento travava. Perfis e opcoes
+ * ja foram gravados pelo jogo antes de chamar exit(). */
+void pc_quick_exit(void)
+{
+    avp_diag("saida: encerrando (PC)");
+    if (diag_file) fflush(diag_file);
+    fflush(NULL);
+    TerminateProcess(GetCurrentProcess(), 0);
+}

@@ -591,6 +591,14 @@ int InitSDL()
 	}
 
 	atexit(SDL_Quit);
+#if defined(AVP_PC)
+	{
+		/* [Claude 17/12/2026] PC: ao sair, o Windows travava descarregando audio/video (o jogador
+		 * tinha de matar o processo). Este handler roda antes do SDL_Quit e encerra direto. */
+		extern void pc_quick_exit(void);
+		atexit(pc_quick_exit);
+	}
+#endif
 
 	SDL_AddEventWatch(SDLEventFilter, NULL);
 
