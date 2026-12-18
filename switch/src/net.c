@@ -129,6 +129,9 @@ static unsigned short sessionPort[MAX_NO_OF_SESSIONS];
 static unsigned int sessionSeen[MAX_NO_OF_SESSIONS];
 static AVPNET_SESSION sessionInfo[MAX_NO_OF_SESSIONS];
 static unsigned int lastDiscover;
+static unsigned int lastAnnounce;
+static unsigned int lastDiscoverFrom; /* so para o log: ultimo IP que procurou a sessao */
+#define AVPNET_ANNOUNCE_PORT (AVPNET_PORT + 1) /* clientes escutam aqui os anuncios dos hosts */
 
 /* fila de mensagens para o DpExtRecv */
 typedef struct NETQ {
@@ -358,6 +361,24 @@ static void HandleSessionInfo(unsigned int ip, unsigned short port, const AVPNET
 	}
 }
 
+/* [Claude 18/12/2026] Alguns roteadores (ex.: mesh) nao repassam o broadcast 255.255.255.255 entre
+ * aparelhos. Manda tambem para o broadcast da sub-rede; sem saber a mascara, tenta as comuns
+ * (/24, /23, /22 dos roteadores mesh, /16). */
+static void SendToLan(unsigned short port, int type, const void *data, int len)
+{
+	static const unsigned int masks[] = { 0xFFFFFF00u, 0xFFFFFE00u, 0xFFFFFC00u, 0xFFFF0000u };
+	static unsigned int me, meAt;
+	int i;
+	if (!me || ns_time_ms() - meAt > 10000) {
+		me = ns_local_ip();
+		meAt = ns_time_ms();
+	}
+	SendPacket(NS_BROADCAST, port, type, AVPDPNetID, 0, data, len);
+	if (me)
+		for (i = 0; i < 4; i++)
+			SendPacket((me & masks[i]) | ~masks[i], port, type, AVPDPNetID, 0, data, len);
+}
+
 static void Pump(void)
 {
 	static unsigned char buf[AVPNET_MAXPACKET];
@@ -392,6 +413,12 @@ static void Pump(void)
 			if (p) p->lastHeard = ns_time_ms();
 			switch (h->type) {
 				case PK_DISCOVER:
+					if (ip != lastDiscoverFrom) {
+						char s[16];
+						ns_ip_to_str(ip, s);
+						avp_diag("rede: %s procurou a sessao", s);
+						lastDiscoverFrom = ip;
+					}
 					hostSession.players = 1 + PeerCount();
 					SendPacket(ip, port, PK_SESSION, AVPDPNetID, 0, &hostSession, sizeof(hostSession));
 					break;
@@ -502,6 +529,12 @@ static void Pump(void)
 
 	/* sinal de vida e tempos limite */
 	now = ns_time_ms();
+	if (netIsHost && now - lastAnnounce >= 1000) {
+		/* o host se anuncia: quem procura acha mesmo se o pedido de busca nao chegar aqui */
+		lastAnnounce = now;
+		hostSession.players = 1 + PeerCount();
+		SendToLan(AVPNET_ANNOUNCE_PORT, PK_SESSION, &hostSession, sizeof(hostSession));
+	}
 	if (now - statLast >= 5000) {
 		statLast = now;
 		avp_diag("rede: 5 s: jogo enviados %u (%u bytes), recebidos %u (%u bytes); %s, outros jogadores %d, rede=%d, estado=%d",
@@ -610,7 +643,7 @@ int DirectPlay_ConnectingToSession()
 static void SendDiscover(void)
 {
 	unsigned int ip = ns_parse_ip(IPAddressString);
-	SendPacket(NS_BROADCAST, AVPNET_PORT, PK_DISCOVER, 0, 0, NULL, 0);
+	SendToLan(AVPNET_PORT, PK_DISCOVER, NULL, 0);
 	if (ip)
 		SendPacket(ip, AVPNET_PORT, PK_DISCOVER, 0, 0, NULL, 0);
 	lastDiscover = ns_time_ms();
@@ -624,7 +657,7 @@ int DirectPlay_JoinGame()
 	AVPDPNetID = 0;
 	glpDP = 0;
 	NumberOfSessionsFound = 0;
-	if (!ns_open(0))
+	if (!ns_open(AVPNET_ANNOUNCE_PORT) && !ns_open(0))
 		return 0;
 	NetLogStart(IPAddressString[0] ? "procurando sessoes (rede local e IP digitado)" : "procurando sessoes na rede local");
 	if (IPAddressString[0])
