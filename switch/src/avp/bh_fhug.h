@@ -65,6 +65,9 @@ typedef struct facehuggerStatusBlock
 	char death_target_ID[SB_NAME_LENGTH];
 	STRATEGYBLOCK* death_target_sbptr;
 	int death_target_request;
+#if defined(__SWITCH__) || defined(AVP_PC)
+	int seenTimer; /* >0: o jogador viu o bicho chegando ha pouco (defesa) */
+#endif
 }FACEHUGGER_STATUS_BLOCK;
 
 typedef struct tools_data_facehugger

@@ -132,7 +132,10 @@ void InitFacehuggerBehaviour(void* bhdata, STRATEGYBLOCK *sbPtr)
 		facehuggerStatus->CurveLength = 0;
 		facehuggerStatus->CurveTimeOut = 0;
 		facehuggerStatus->jumping = 0;
-	
+#if defined(__SWITCH__) || defined(AVP_PC)
+		facehuggerStatus->seenTimer = 0;
+#endif
+
 		root_section=GetHierarchyFromLibrary("hnpchugger");
 		Create_HModel(&facehuggerStatus->HModelController,root_section);
 		InitHModelSequence(&facehuggerStatus->HModelController,0,0,ONE_FIXED);
@@ -206,8 +209,11 @@ void FacehuggerBehaviour(STRATEGYBLOCK *sbPtr)
 	}
 
 	/* No far behaviour for facehuggerss */
-	if(sbPtr->SBdptr) 
+	if(sbPtr->SBdptr)
 	{
+#if defined(__SWITCH__) || defined(AVP_PC)
+		{ extern void FacehuggerUpdateSeenExt(STRATEGYBLOCK *sbPtr); FacehuggerUpdateSeenExt(sbPtr); }
+#endif
 		if(sbPtr->maintainVisibility) LOCALASSERT(ModuleCurrVisArray[(sbPtr->containingModule->m_index)]);						
 		switch(facehuggerStatusPointer->nearBehaviourState)
 		{
@@ -561,7 +567,14 @@ static void Execute_FHNS_Approach(STRATEGYBLOCK *sbPtr)
 			if (fhugStatusPointer->CurveTimeOut<=0)
 			{
 				fhugStatusPointer->CurveLength = distanceToTarget;
+#if defined(__SWITCH__) || defined(AVP_PC)
+				/* pedido do usuario: sem "ole". O original desviava ate 16384 de lado
+				 * (5x a velocidade de corrida) e sempre chegava pela lateral. Agora a
+				 * curva e leve: ele vem de frente, com uma ondulacao pequena. */
+				fhugStatusPointer->CurveRadius = ((FastRandom()&16383)-8192)/3;
+#else
 				fhugStatusPointer->CurveRadius = ((FastRandom()&16383)-8192)*2;
+#endif
 				fhugStatusPointer->CurveTimeOut= ONE_FIXED*3;
 			} else {
 				fhugStatusPointer->CurveTimeOut-=NormalFrameTime;
@@ -1031,14 +1044,11 @@ static void FHugApplyPounceImpulse(STRATEGYBLOCK *sbPtr) {
  * arma e arremessa o bicho de volta para o chao, atordoado por 1,5 s. Pelas costas ou pelo lado
  * ele gruda como no jogo original: a surpresa continua mortal, como no filme. */
 #define FACEHUGGER_BLOCK_STUN ((ONE_FIXED * 3) / 2)
-static int FacehuggerBlockedByPlayer(STRATEGYBLOCK *sbPtr)
+#define FACEHUGGER_SEEN_MEMORY (ONE_FIXED * 2)
+static int FacehuggerInPlayerView(STRATEGYBLOCK *sbPtr)
 {
-	PLAYER_STATUS *ps = (PLAYER_STATUS *)(Player->ObStrategyBlock->SBdataptr);
 	VECTORCH toHugger, forward;
 	int dot;
-
-	if (!ps || !ps->IsAlive) return 0;
-	if (AvP.PlayerType != I_Marine && AvP.PlayerType != I_Predator) return 0;
 
 	toHugger.vx = sbPtr->DynPtr->Position.vx - Player->ObWorld.vx;
 	toHugger.vy = 0;
@@ -1051,6 +1061,26 @@ static int FacehuggerBlockedByPlayer(STRATEGYBLOCK *sbPtr)
 	Normalise(&forward);
 	dot = MUL_FIXED(toHugger.vx, forward.vx) + MUL_FIXED(toHugger.vz, forward.vz);
 	return dot > (ONE_FIXED / 2); /* cos 60 graus */
+}
+
+/* Chamado todo frame: se o bicho passou pela frente da visao, o jogador "sabe" dele por 2 s.
+ * Assim, mesmo que ele ainda tente chegar pelo lado, quem o viu chegando consegue reagir. */
+static void FacehuggerUpdateSeen(STRATEGYBLOCK *sbPtr)
+{
+	FACEHUGGER_STATUS_BLOCK *fh = (FACEHUGGER_STATUS_BLOCK *)(sbPtr->SBdataptr);
+	if (FacehuggerInPlayerView(sbPtr)) fh->seenTimer = FACEHUGGER_SEEN_MEMORY;
+	else if (fh->seenTimer > 0) fh->seenTimer -= NormalFrameTime;
+}
+void FacehuggerUpdateSeenExt(STRATEGYBLOCK *sbPtr) { FacehuggerUpdateSeen(sbPtr); }
+
+static int FacehuggerBlockedByPlayer(STRATEGYBLOCK *sbPtr)
+{
+	PLAYER_STATUS *ps = (PLAYER_STATUS *)(Player->ObStrategyBlock->SBdataptr);
+	FACEHUGGER_STATUS_BLOCK *fh = (FACEHUGGER_STATUS_BLOCK *)(sbPtr->SBdataptr);
+
+	if (!ps || !ps->IsAlive) return 0;
+	if (AvP.PlayerType != I_Marine && AvP.PlayerType != I_Predator) return 0;
+	return FacehuggerInPlayerView(sbPtr) || fh->seenTimer > 0;
 }
 
 static void FacehuggerKnockBack(STRATEGYBLOCK *sbPtr)
