@@ -646,6 +646,14 @@ static void SendDiscover(void)
 	SendToLan(AVPNET_PORT, PK_DISCOVER, NULL, 0);
 	if (ip)
 		SendPacket(ip, AVPNET_PORT, PK_DISCOVER, 0, 0, NULL, 0);
+	/* [Claude 18/12/2026] e direto para os hosts ja conhecidos: a resposta direta chega mesmo
+	 * quando o broadcast falha, e a partida nao pisca na lista */
+	{
+		int i;
+		for (i = 0; i < NumberOfSessionsFound; i++)
+			if (sessionIp[i] != ip)
+				SendPacket(sessionIp[i], sessionPort[i], PK_DISCOVER, 0, 0, NULL, 0);
+	}
 	lastDiscover = ns_time_ms();
 }
 
@@ -682,9 +690,9 @@ BOOL DirectPlay_UpdateSessionList(int *SelectedItem)
 		SendDiscover();
 	Pump();
 
-	/* tira as que sumiram (sem resposta ha 4 s) */
+	/* tira as que sumiram (sem resposta ha 15 s: no Wi-Fi o broadcast se perde muito) */
 	for (i = 0; i < NumberOfSessionsFound; ) {
-		if (now - sessionSeen[i] > 4000) {
+		if (now - sessionSeen[i] > 15000) {
 			for (j = i; j < NumberOfSessionsFound - 1; j++) {
 				SessionData[j] = SessionData[j + 1];
 				sessionIp[j] = sessionIp[j + 1];
