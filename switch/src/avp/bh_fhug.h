@@ -83,7 +83,12 @@ typedef struct tools_data_facehugger
   -------------------------------------------------------------*/
 #define FACEHUGGER_STARTING_HEALTH			5 	 
 #define NO_OF_FRAGMENTS_FROM_DEAD_FHUGA	 	10
+#if defined(__SWITCH__) || defined(AVP_PC)
+/* [Claude 18/12/2026] pedido do usuario: corrida 20% mais lenta (4000 -> 3200); o pulo continua igual */
+#define FACEHUGGER_NEAR_SPEED				3200
+#else
 #define FACEHUGGER_NEAR_SPEED				4000/* 8000 */
+#endif
 #define FACEHUGGER_JUMPSPEED				6000/* 10000 */
 #define FACEHUGGER_JUMPDISTANCE				3000
 #define FACEHUGGER_ATTACKYOFFSET			(-300)/*300*/
