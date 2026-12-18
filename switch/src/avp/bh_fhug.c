@@ -819,7 +819,16 @@ static void Execute_FHNS_Wait(STRATEGYBLOCK *sbPtr)
 	LOCALASSERT(sbPtr);
 	facehuggerStatusPointer = (FACEHUGGER_STATUS_BLOCK *)(sbPtr->SBdataptr);    
 	LOCALASSERT(facehuggerStatusPointer);	
-	
+
+#if defined(__SWITCH__) || defined(AVP_PC)
+	/* atordoado depois de ser arremessado pelo jogador */
+	if (facehuggerStatusPointer->stateTimer < 0)
+	{
+		facehuggerStatusPointer->stateTimer += NormalFrameTime;
+		if (facehuggerStatusPointer->stateTimer < 0) return;
+		facehuggerStatusPointer->stateTimer = 0;
+	}
+#endif
 	if(HuggerShouldAttackPlayer())
 	{
 		NPC_InitMovementData(&(facehuggerStatusPointer->moveData));
@@ -1016,6 +1025,57 @@ static void FHugApplyPounceImpulse(STRATEGYBLOCK *sbPtr) {
 
 }
 
+#if defined(__SWITCH__) || defined(AVP_PC)
+/* [Claude 18/12/2026] Pedido do usuario: o personagem reage ao facehugger que ele ve chegando.
+ * Se o pulo vem pela frente (ate 60 graus do centro da visao), o Marine/Predador bloqueia com a
+ * arma e arremessa o bicho de volta para o chao, atordoado por 1,5 s. Pelas costas ou pelo lado
+ * ele gruda como no jogo original: a surpresa continua mortal, como no filme. */
+#define FACEHUGGER_BLOCK_STUN ((ONE_FIXED * 3) / 2)
+static int FacehuggerBlockedByPlayer(STRATEGYBLOCK *sbPtr)
+{
+	PLAYER_STATUS *ps = (PLAYER_STATUS *)(Player->ObStrategyBlock->SBdataptr);
+	VECTORCH toHugger, forward;
+	int dot;
+
+	if (!ps || !ps->IsAlive) return 0;
+	if (AvP.PlayerType != I_Marine && AvP.PlayerType != I_Predator) return 0;
+
+	toHugger.vx = sbPtr->DynPtr->Position.vx - Player->ObWorld.vx;
+	toHugger.vy = 0;
+	toHugger.vz = sbPtr->DynPtr->Position.vz - Player->ObWorld.vz;
+	forward.vx = Player->ObMat.mat31;
+	forward.vy = 0;
+	forward.vz = Player->ObMat.mat33;
+	if ((toHugger.vx == 0 && toHugger.vz == 0) || (forward.vx == 0 && forward.vz == 0)) return 0;
+	Normalise(&toHugger);
+	Normalise(&forward);
+	dot = MUL_FIXED(toHugger.vx, forward.vx) + MUL_FIXED(toHugger.vz, forward.vz);
+	return dot > (ONE_FIXED / 2); /* cos 60 graus */
+}
+
+static void FacehuggerKnockBack(STRATEGYBLOCK *sbPtr)
+{
+	FACEHUGGER_STATUS_BLOCK *fh = (FACEHUGGER_STATUS_BLOCK *)(sbPtr->SBdataptr);
+	DYNAMICSBLOCK *dynPtr = sbPtr->DynPtr;
+	VECTORCH away;
+
+	away.vx = dynPtr->Position.vx - Player->ObWorld.vx;
+	away.vy = 0;
+	away.vz = dynPtr->Position.vz - Player->ObWorld.vz;
+	if (away.vx == 0 && away.vz == 0) away.vz = ONE_FIXED;
+	Normalise(&away);
+	dynPtr->LinImpulse.vx = MUL_FIXED(away.vx, 12000);
+	dynPtr->LinImpulse.vy = -6000; /* para cima: cai de costas mais longe */
+	dynPtr->LinImpulse.vz = MUL_FIXED(away.vz, 12000);
+
+	Sound_Play(SID_ED_FACEHUGGERSLAP, "h");
+	fh->nearBehaviourState = FHNS_Wait;
+	fh->stateTimer = -FACEHUGGER_BLOCK_STUN; /* negativo: atordoado (ver Execute_FHNS_Wait) */
+	fh->CurveTimeOut = 0;
+	SetHuggerAnimationSequence(sbPtr, HSS_Stand, ONE_FIXED);
+}
+#endif
+
 static void Execute_FHNS_Jumping(STRATEGYBLOCK *sbPtr)
 {
 	FACEHUGGER_STATUS_BLOCK *fhugStatusPointer;
@@ -1084,6 +1144,12 @@ static void Execute_FHNS_Jumping(STRATEGYBLOCK *sbPtr)
 
 			if (hitSbPtr) {
 				if ((hitSbPtr->SBdptr==Player)&&(sbPtr->SBDamageBlock.IsOnFire==0)) {
+#if defined(__SWITCH__) || defined(AVP_PC)
+					if (FacehuggerBlockedByPlayer(sbPtr)) {
+						FacehuggerKnockBack(sbPtr);
+						return;
+					}
+#endif
 					/* Got him, My Precious, we've Got Him! */
 	
 					Sound_Play(SID_ED_FACEHUGGERSLAP,"h");
