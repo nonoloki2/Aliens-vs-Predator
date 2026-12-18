@@ -115,6 +115,9 @@ enum AVPMENU_ID
 
 	AVPMENU_LOADGAME,
 	AVPMENU_SAVEGAME,
+#if defined(AVP_COOP_BUILD)
+	AVPMENU_CAMPAIGNMODE,        /* [Claude 18/12/2026] sozinho ou co-op, depois da especie */
+#endif
 
 };
 

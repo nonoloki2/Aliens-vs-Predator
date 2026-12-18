@@ -2253,6 +2253,13 @@ static int MainGame_Update(void) {
 				SoundSys_FadeOutFast();
 				DoCompletedLevelStatisticsScreen();
 				thisLevelHasBeenCompleted = 1;
+#if defined(AVP_COOP_BUILD)
+				{
+					/* [Claude 18/12/2026] teste automatico do co-op: sai da tela de estatisticas sozinho */
+					extern int CoopCampaign_AutotestLeaveStats(void);
+					if (CoopCampaign_AutotestLeaveStats()) AvP.MainLoopRunning = 0;
+				}
+#endif
 			}
 
 			ThisFramesRenderingHasFinished();

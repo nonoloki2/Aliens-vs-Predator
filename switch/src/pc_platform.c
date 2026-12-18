@@ -47,8 +47,7 @@ void avp_diag(const char *fmt, ...)
     vfprintf(diag_file, fmt, ap);
     va_end(ap);
     fputc('\n', diag_file);
-    if (!diag_quiet)
-        fflush(diag_file);
+    fflush(diag_file); /* no PC sempre: o teste fecha o jogo a forca */
 }
 
 void avp_diag_out_of_memory(const char *what, size_t bytes)

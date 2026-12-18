@@ -191,6 +191,7 @@ SRCOBJS  := \
   src/morph.o \
   src/net.o \
   src/net_sock.o \
+  src/coop_campaign.o \
   src/object.o \
   src/oglfunc.o \
   src/openal.o \

@@ -32,6 +32,9 @@
 #include "avp_intro.h"
 #include "fmv.h"
 #include "diag.h" /* [Claude 16/12/2026] log de diagnostico no SD */
+#if defined(AVP_COOP_BUILD)
+#include "coop_campaign.h"
+#endif
 
 /* used to get file time */
 #include <sys/types.h>
@@ -108,6 +111,14 @@ static void RenderLoadGameMenu(void);
 static void RenderConfigurationDescriptionString();
 static void ActUponUsersInput(void);
 static void InteractWithMenuElement(enum AVPMENU_ELEMENT_INTERACTION_ID interactionID);
+#if defined(AVP_COOP_BUILD)
+static int CoopMenu_Redirect(AVPMENU_ELEMENT *elementPtr);
+static int CoopMenu_StartHost(void);
+static void CoopMenu_StartJoin(void);
+static void CoopMenu_AfterLevel(void);
+static void CoopMenu_AutoJoin(void);
+static void CoopMenu_Autotest(void);
+#endif
 static void RenderMenuElement(AVPMENU_ELEMENT *elementPtr, int e, int y);
 static int HeightOfMenuElement(AVPMENU_ELEMENT *elementPtr);
 void DisplayVideoModeUnavailableScreen(void);
@@ -295,6 +306,9 @@ int AvP_MainMenus_Init(void)
 	{
 		HandlePostGameFMVs();
 		OkayToPlayNextEpisode();
+#if defined(AVP_COOP_BUILD)
+		CoopMenu_AfterLevel();
+#endif
 		AvP.LevelCompleted = 0;
 		AvPMenus.MenusState = MENUSSTATE_MAINMENUS;
 	}
@@ -455,6 +469,9 @@ int AvP_MainMenus(void)
 	{
 		HandlePostGameFMVs();
 		OkayToPlayNextEpisode();
+#if defined(AVP_COOP_BUILD)
+		CoopMenu_AfterLevel();
+#endif
 		AvP.LevelCompleted = 0;
 		AvPMenus.MenusState = MENUSSTATE_MAINMENUS;
 	}
@@ -649,6 +666,9 @@ int InGameMenusAreRunning(void)
 }
 extern void AvP_UpdateMenus(void)
 {
+#if defined(AVP_COOP_BUILD)
+	CoopMenu_Autotest();
+#endif
 //      DrawAvPMenuGfx(AVPMENUGFX_BIG_AVP_LOGO,50,50,16384);
 //      DrawAvPMenuGfx(AVPMENUGFX_ALIENS_LOGO,10,75,16384,AVPMENUFORMAT_LEFTJUSTIFIED);
 //      DrawAvPMenuGfx(AVPMENUGFX_PREDATOR_LOGO,380,77,16384,AVPMENUFORMAT_LEFTJUSTIFIED);
@@ -783,6 +803,14 @@ extern void AvP_UpdateMenus(void)
 			if(!retval)
 			{
 				//player has aborted , go back a menu
+#if defined(AVP_COOP_BUILD)
+				if (CoopCampaign.mode == COOP_MODE_JOIN)
+				{
+					CoopCampaign.active = 0;
+					SetupNewMenu(AVPMENU_CAMPAIGNMODE);
+					return ;
+				}
+#endif
 				SetupNewMenu(AVPMENU_MULTIPLAYER);
 				return ;
 			}	
@@ -790,6 +818,13 @@ extern void AvP_UpdateMenus(void)
 
 		if(retval==AVPMENU_MULTIPLAYER_CONFIG_JOIN)
 		{
+#if defined(AVP_COOP_BUILD)
+			if (CoopCampaign.active)
+			{
+				CoopMenu_StartJoin();
+				return;
+			}
+#endif
 			//successfully joined
 			SetupNewMenu(AVPMENU_MULTIPLAYER_CONFIG_JOIN);
 		}
@@ -806,6 +841,9 @@ extern void AvP_UpdateMenus(void)
 			//adjust the selected menu item
 			AvPMenus.CurrentlySelectedElement=selection;
 		}
+#if defined(AVP_COOP_BUILD)
+		CoopMenu_AutoJoin();
+#endif
 	}
 
 #if defined(__SWITCH__) || defined(AVP_PC)
@@ -981,6 +1019,11 @@ static void SetupNewMenu(enum AVPMENU_ID menuID)
 	{
 		case AVPMENU_MAIN:
 		{
+#if defined(AVP_COOP_BUILD)
+			CoopCampaign.mode = COOP_MODE_SINGLE;
+			CoopCampaign.active = 0;
+			CoopCampaign.nextHostIp = 0;
+#endif
 			GetSettingsFromUserProfile();
 			SaveUserProfile(UserProfilePtr);
 			
@@ -1077,6 +1120,14 @@ static void SetupNewMenu(enum AVPMENU_ID menuID)
 				DirectPlay_JoinGame();
 			}
 			MakeSelectSessionMenu();
+#if defined(AVP_COOP_BUILD)
+			if (CoopCampaign.mode == COOP_MODE_JOIN)
+			{
+				/* procurando a campanha de um parceiro: voltar e "nenhuma sessao" levam ao menu da campanha */
+				AvPMenusData[AVPMENU_MULTIPLAYERSELECTSESSION].ParentMenu = AVPMENU_CAMPAIGNMODE;
+				if (!NumberOfSessionsFound) AvPMenus.MenuElements[0].b.MenuToGoTo = AVPMENU_CAMPAIGNMODE;
+			}
+#endif
 			break;
 		}
 		
@@ -2573,6 +2624,204 @@ static void ActUponUsersInput(void)
 	}
 
 }
+#if defined(AVP_COOP_BUILD)
+/* [Claude 18/12/2026] Co-op na campanha: menu, host, entrada e passagem de fase. */
+static enum AVPMENU_ID CoopMenu_LevelsMenu(void)
+{
+	switch (CoopCampaign.species)
+	{
+		case I_Predator: return AVPMENU_PREDATORLEVELS;
+		case I_Alien: return AVPMENU_ALIENLEVELS;
+		default: return AVPMENU_MARINELEVELS;
+	}
+}
+
+static void CoopMenu_EnsureName(void)
+{
+	extern char MP_PlayerName[];
+	if (!MP_PlayerName[0] && UserProfilePtr)
+	{
+		strncpy(MP_PlayerName, UserProfilePtr->Name, NET_PLAYERNAMELENGTH - 1);
+		MP_PlayerName[NET_PLAYERNAMELENGTH - 1] = 0;
+	}
+	if (!MP_PlayerName[0]) strcpy(MP_PlayerName, "Player");
+}
+
+/* devolve 1 se tratou o item (especie escolhida ou item do menu da campanha) */
+static int CoopMenu_Redirect(AVPMENU_ELEMENT *elementPtr)
+{
+	if (AvPMenus.CurrentMenu == AVPMENU_SINGLEPLAYER)
+	{
+		switch (elementPtr->b.MenuToGoTo)
+		{
+			case AVPMENU_MARINELEVELS: CoopCampaign.species = I_Marine; break;
+			case AVPMENU_PREDATORLEVELS: CoopCampaign.species = I_Predator; break;
+			case AVPMENU_ALIENLEVELS: CoopCampaign.species = I_Alien; break;
+			default: return 0;
+		}
+		CoopCampaign.mode = COOP_MODE_SINGLE;
+		SetupNewMenu(AVPMENU_CAMPAIGNMODE);
+		return 1;
+	}
+	if (AvPMenus.CurrentMenu == AVPMENU_CAMPAIGNMODE)
+	{
+		enum AVPMENU_ID levels = CoopMenu_LevelsMenu();
+		AvPMenusData[levels].ParentMenu = AVPMENU_CAMPAIGNMODE;
+		CoopCampaign.mode = AvPMenus.CurrentlySelectedElement;
+		CoopCampaign.active = 0;
+		avp_diag("coop: menu da campanha: %s, %s", CoopCampaign_SpeciesName(CoopCampaign.species),
+		         CoopCampaign.mode == COOP_MODE_HOST ? "criar co-op" : CoopCampaign.mode == COOP_MODE_JOIN ? "entrar em co-op" : "sozinho");
+		if (CoopCampaign.mode == COOP_MODE_JOIN)
+		{
+			CoopMenu_EnsureName();
+			SetupNewMenu(AVPMENU_MULTIPLAYERSELECTSESSION);
+		}
+		else
+		{
+			SetupNewMenu(levels);
+		}
+		return 1;
+	}
+	return 0;
+}
+
+static int CoopMenu_StartHost(void)
+{
+	extern int DirectPlay_HostGame(char *playerName, char *sessionName,int species,int gamestyle,int level);
+	extern char MP_PlayerName[];
+	extern char MP_SessionName[];
+	extern int MP_Species;
+
+	CoopMenu_EnsureName();
+	switch (CoopCampaign.species)
+	{
+		case I_Predator: CoopCampaign.episode = PredatorEpisodeToPlay; break;
+		case I_Alien: CoopCampaign.episode = AlienEpisodeToPlay; break;
+		default: CoopCampaign.episode = MarineEpisodeToPlay; break;
+	}
+	CoopCampaign.difficulty = AvP.Difficulty;
+	CoopCampaign.wasHost = 1;
+	CoopCampaign.active = 1;
+	CoopCampaign_PrepareHostConfig();
+	CoopCampaign_ApplyCharacter();
+	strncpy(MP_SessionName, MP_PlayerName, NET_PLAYERNAMELENGTH);
+	MP_SessionName[NET_PLAYERNAMELENGTH] = 0;
+
+	if (!DirectPlay_HostGame(MP_PlayerName, MP_SessionName, MP_Species, NGT_Coop, CoopCampaign.episode))
+	{
+		avp_diag("coop: nao consegui criar a partida");
+		CoopCampaign.active = 0;
+		return 0;
+	}
+	CoopCampaign_SetLevelToLoad();
+	AvPMenus.MenusState = MENUSSTATE_STARTGAME;
+	return 1;
+}
+
+static void CoopMenu_StartJoin(void)
+{
+	CoopCampaign_ApplyCharacter();
+	AddNetMsg_PlayerDescription();
+	NetSendMessages();
+	netGameData.myStartFlag = 1;
+	CoopCampaign_SetLevelToLoad();
+	AvPMenus.MenusState = MENUSSTATE_STARTGAME;
+}
+
+static void CoopMenu_AfterLevel(void)
+{
+	if (!CoopCampaign.active) return;
+	CoopCampaign.active = 0;
+	if (CoopCampaign.wasHost)
+	{
+		/* o host escolhe a proxima fase na lista (ja aberta) e cria a partida de novo */
+		CoopCampaign.mode = COOP_MODE_HOST;
+		AvPMenusData[CoopMenu_LevelsMenu()].ParentMenu = AVPMENU_CAMPAIGNMODE;
+		avp_diag("coop: fase concluida; host escolhe a proxima");
+	}
+	else
+	{
+		/* o cliente espera o mesmo host abrir a proxima fase e entra sozinho */
+		CoopCampaign.mode = COOP_MODE_JOIN;
+		avp_diag("coop: fase concluida; esperando o host abrir a proxima");
+		SetupNewMenu(AVPMENU_MULTIPLAYERSELECTSESSION);
+	}
+}
+
+static void CoopMenu_AutoJoin(void)
+{
+	extern unsigned int Net_SessionIp(int i);
+	int i;
+	if (CoopCampaign.mode != COOP_MODE_JOIN || AvPMenus.CurrentMenu != AVPMENU_MULTIPLAYERSELECTSESSION) return;
+	if (!CoopCampaign.nextHostIp && !getenv("AVP_COOP_TESTE")) return;
+	for (i = 0; i < NumberOfSessionsFound; i++)
+	{
+		if (!SessionData[i].AllowedToJoin) continue;
+		if (CoopCampaign.nextHostIp && Net_SessionIp(i) != CoopCampaign.nextHostIp) continue;
+		if (AvPMenus.MenuElements[i].ElementID != AVPMENU_ELEMENT_LISTCHOICE) return;
+		avp_diag("coop: entrando sozinho na partida do mesmo host");
+		AvPMenus.CurrentlySelectedElement = i;
+		InteractWithMenuElement(AVPMENU_ELEMENT_INTERACTION_SELECT);
+		return;
+	}
+}
+
+/* Teste automatico no PC: AVP_COOP_TESTE=host:<especie>:<fase>:<dificuldade> ou join:<especie>
+ * (especie 0 Marine, 1 Predador, 2 Alien). Escolhe o perfil e cria ou procura a partida. */
+static void CoopMenu_Autotest(void)
+{
+	static int done = 0;
+	static int nextEpisode = -1;
+	const char *t = getenv("AVP_COOP_TESTE");
+	int sp = 0, ep = 0, df = 1;
+	if (!t || AvPMenus.MenusState != MENUSSTATE_MAINMENUS) return;
+
+	if (AvPMenus.CurrentMenu == AVPMENU_USERPROFILESELECT && UserProfileNumber > 0)
+	{
+		AvPMenus.CurrentlySelectedElement = 0;
+		InteractWithMenuElement(AVPMENU_ELEMENT_INTERACTION_SELECT);
+		return;
+	}
+	if (!strncmp(t, "host", 4))
+	{
+		sscanf(t, "host:%d:%d:%d", &sp, &ep, &df);
+		if (!done && (AvPMenus.CurrentMenu == AVPMENU_MAIN || AvPMenus.CurrentMenu == AVPMENU_MAIN_WITHCHEATS))
+		{
+			done = 1;
+			nextEpisode = ep;
+		}
+		else if (!(done && AvPMenus.CurrentMenu == CoopMenu_LevelsMenu() && CoopCampaign.mode == COOP_MODE_HOST))
+		{
+			return;
+		}
+		if (nextEpisode > ep + 1) return; /* o teste passa por duas fases */
+		CoopCampaign.species = sp;
+		CoopCampaign.mode = COOP_MODE_HOST;
+		switch (sp)
+		{
+			case I_Predator: PredatorEpisodeToPlay = nextEpisode; break;
+			case I_Alien: AlienEpisodeToPlay = nextEpisode; break;
+			default: MarineEpisodeToPlay = nextEpisode; break;
+		}
+		AvP.Difficulty = df;
+		avp_diag("coop: teste automatico cria a fase %d", nextEpisode);
+		nextEpisode++;
+		CoopMenu_StartHost();
+	}
+	else if (!strncmp(t, "join", 4) && !done
+	         && (AvPMenus.CurrentMenu == AVPMENU_MAIN || AvPMenus.CurrentMenu == AVPMENU_MAIN_WITHCHEATS))
+	{
+		sscanf(t, "join:%d", &sp);
+		done = 1;
+		CoopCampaign.species = sp;
+		CoopCampaign.mode = COOP_MODE_JOIN;
+		CoopMenu_EnsureName();
+		avp_diag("coop: teste automatico procura partida");
+		SetupNewMenu(AVPMENU_MULTIPLAYERSELECTSESSION);
+	}
+}
+#endif
+
 static void InteractWithMenuElement(enum AVPMENU_ELEMENT_INTERACTION_ID interactionID)
 {
 	AVPMENU_ELEMENT *elementPtr = &AvPMenus.MenuElements[AvPMenus.CurrentlySelectedElement];
@@ -2601,6 +2850,9 @@ static void InteractWithMenuElement(enum AVPMENU_ELEMENT_INTERACTION_ID interact
 					//save profile , so that multiplayer name is remembered
 					SaveUserProfile(UserProfilePtr);
 				}
+#if defined(AVP_COOP_BUILD)
+				if (CoopMenu_Redirect(elementPtr)) break;
+#endif
 			
 				SetupNewMenu(elementPtr->b.MenuToGoTo);
 			}
@@ -2899,6 +3151,14 @@ static void InteractWithMenuElement(enum AVPMENU_ELEMENT_INTERACTION_ID interact
 				{
 					AvP.Difficulty = 1;
 				}
+#if defined(AVP_COOP_BUILD)
+				if (CoopCampaign.mode == COOP_MODE_HOST)
+				{
+					CoopMenu_StartHost();
+					break;
+				}
+				CoopCampaign.active = 0;
+#endif
 				AvPMenus.MenusState = MENUSSTATE_STARTGAME;
 			}
 			break;

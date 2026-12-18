@@ -46,6 +46,9 @@
 
 #include "kshape.h"
 #include "game.h"
+#if defined(AVP_COOP_BUILD)
+#include "coop_campaign.h"
+#endif
 
 /* KJL 16:00:13 11/22/96 - One of my evil experiments....   */
 #define PENTIUM_PROFILING_ON 0
@@ -446,11 +449,19 @@ void UpdateGame(void)
 		level completion.
 		*/
 		PLAYER_STATUS* PlayerStatusPtr = (PLAYER_STATUS*) Player->ObStrategyBlock->SBdataptr;
+#if defined(AVP_COOP_BUILD)
+		/* [Claude 18/12/2026] co-op na campanha: o parceiro concluiu, entao conclui mesmo morto */
+		if(!PlayerStatusPtr->IsAlive && !CoopCampaign.active)
+#else
 		if(!PlayerStatusPtr->IsAlive)
+#endif
 		{
 			AvP.LevelCompleted=0;
 		}
 	}
+#if defined(AVP_COOP_BUILD)
+	CoopCampaign_GameFrame();
+#endif
 
 	if (TRIPTASTIC_CHEATMODE)
 	{

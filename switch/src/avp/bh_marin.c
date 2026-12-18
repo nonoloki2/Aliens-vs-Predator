@@ -1617,6 +1617,9 @@ void InitMarineBehaviour(void* bhdata, STRATEGYBLOCK *sbPtr)
 	/* check we're not in a net game */
 	if(AvP.Network != I_No_Network) 
 	{
+#if defined(AVP_COOP_BUILD)
+		{ extern void avp_diag(const char *fmt, ...); avp_diag("coop: inimigo removido na rede (bh_marin.c)"); }
+#endif
 		RemoveBehaviourStrategy(sbPtr);
 		return;
 	}

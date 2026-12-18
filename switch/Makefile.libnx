@@ -276,6 +276,7 @@ export OFILES 	:=	src/avp/ai_sight.o \
 					src/morph.o \
 					src/net.o \
 					src/net_sock.o \
+					src/coop_campaign.o \
 					src/nxlink.o \
 					src/object.o \
 					src/oglfunc.o \

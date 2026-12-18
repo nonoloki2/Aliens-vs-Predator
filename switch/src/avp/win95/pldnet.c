@@ -53,6 +53,10 @@
 #include "showcmds.h"
 #define DB_LEVEL 3
 #include "db.h"
+#if defined(AVP_COOP_BUILD)
+#include "coop_campaign.h"
+#include "diag.h"
+#endif
 
 /* in net.c */
 extern DPID AVPDPNetID;
@@ -9147,6 +9151,25 @@ void TeleportNetPlayerToAStartingPosition(STRATEGYBLOCK *playerSbPtr, int startO
 	}
 	
 	
+#if defined(AVP_COOP_BUILD)
+	/* [Claude 18/12/2026] fases da campanha nao tem pontos de partida de multiplayer: quem
+	 * renasce aparece onde o parceiro esta */
+	if(!numStartPositions && !startOfGame && CoopCampaign.active)
+	{
+		int i;
+		for(i=0;i<NET_MAXPLAYERS;i++)
+		{
+			NETGAME_PLAYERDATA *pd=&netGameData.playerData[i];
+			if(!pd->playerId || pd->playerId==AVPDPNetID || !pd->playerAlive) continue;
+			if(pd->lastKnownPosition.vy==100000000) continue;
+			playerSbPtr->DynPtr->Position=pd->lastKnownPosition;
+			playerSbPtr->DynPtr->PrevPosition=pd->lastKnownPosition;
+			avp_diag("coop: renasci junto do parceiro");
+			break;
+		}
+		return;
+	}
+#endif
 	if(!numStartPositions) return;
 
 	for(start_index=FastRandom()%numStartPositions;numChecked<numStartPositions;start_index++,numChecked++)

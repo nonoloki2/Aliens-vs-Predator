@@ -31,12 +31,13 @@
 #include "net_sock.h"
 #include "diag.h"
 #include "avp_menus.h"
+#include "coop_campaign.h"
 
 #define AVPNET_PORT        47110
 #define AVPNET_MAGIC       0x4E505641u /* "AVPN" */
-#define AVPNET_TIMEOUT     10000
+#define AVPNET_TIMEOUT     60000 /* filme de abertura + carregamento da fase passam de 20 s sem rede */
 #define AVPNET_KEEPALIVE   1000
-#define AVP_MULTIPLAYER_VERSION 100
+#define AVP_MULTIPLAYER_VERSION 101 /* 101: sessoes da campanha em co-op */
 
 enum {
 	PK_DISCOVER = 1,
@@ -46,7 +47,8 @@ enum {
 	PK_REFUSED,
 	PK_GAME,
 	PK_LEAVE,
-	PK_PING
+	PK_PING,
+	PK_COOP     /* evento do co-op da campanha (coop_campaign.c) */
 };
 
 typedef struct {
@@ -66,7 +68,16 @@ typedef struct {
 	int32_t maxPlayers;
 	char name[40];
 	char customLevel[40];
+	int32_t campaign;  /* 1: fase da campanha em co-op */
+	int32_t species;   /* especie da campanha: todos jogam com ela */
+	int32_t episode;
+	int32_t difficulty;
 } AVPNET_SESSION;
+
+typedef struct {
+	int32_t ev;
+	int32_t arg;
+} AVPNET_COOPEV;
 
 typedef struct {
 	int32_t id;
@@ -116,6 +127,7 @@ static unsigned int statSent, statSentBytes, statRecv, statRecvBytes, statLast;
 static unsigned int sessionIp[MAX_NO_OF_SESSIONS];
 static unsigned short sessionPort[MAX_NO_OF_SESSIONS];
 static unsigned int sessionSeen[MAX_NO_OF_SESSIONS];
+static AVPNET_SESSION sessionInfo[MAX_NO_OF_SESSIONS];
 static unsigned int lastDiscover;
 
 /* fila de mensagens para o DpExtRecv */
@@ -300,6 +312,30 @@ static void HandleSessionInfo(unsigned int ip, unsigned short port, const AVPNET
 	customLevel[39] = 0;
 	ns_ip_to_str(ip, ipstr);
 
+	/* co-op da campanha: so aparece para quem procura pela mesma especie; as partidas comuns
+	 * nao aparecem nessa busca (e vice-versa) */
+	if (CoopCampaign.mode == COOP_MODE_JOIN) {
+		if (!s->campaign || s->species != CoopCampaign.species) return;
+		if (slot == NumberOfSessionsFound && NumberOfSessionsFound >= MAX_NO_OF_SESSIONS) return;
+		SessionData[slot].levelIndex = (char)s->episode;
+		SessionData[slot].Guid = s->guid;
+		SessionData[slot].AllowedToJoin = (s->players < s->maxPlayers) && s->version == AVP_MULTIPLAYER_VERSION;
+		snprintf(SessionData[slot].Name, sizeof(SessionData[slot].Name), "%.13s - %s %d (%d/%d) %s",
+		         s->name, CoopCampaign_SpeciesName(s->species), (int)s->episode + 1,
+		         (int)s->players, (int)s->maxPlayers, ipstr);
+		sessionIp[slot] = ip;
+		sessionPort[slot] = port;
+		sessionSeen[slot] = ns_time_ms();
+		sessionInfo[slot] = *s;
+		if (slot == NumberOfSessionsFound) {
+			NumberOfSessionsFound++;
+			avp_diag("rede: campanha encontrada: \"%s\" em %s (%s, fase %d, dificuldade %d)", s->name, ipstr,
+			         CoopCampaign_SpeciesName(s->species), (int)s->episode, (int)s->difficulty);
+		}
+		return;
+	}
+	if (s->campaign) return;
+
 	{
 		int local = GetLocalMultiplayerLevelIndex(level, customLevel, gamestyle);
 		if (local < 0) {
@@ -315,6 +351,7 @@ static void HandleSessionInfo(unsigned int ip, unsigned short port, const AVPNET
 	sessionIp[slot] = ip;
 	sessionPort[slot] = port;
 	sessionSeen[slot] = ns_time_ms();
+	sessionInfo[slot] = *s;
 	if (slot == NumberOfSessionsFound) {
 		NumberOfSessionsFound++;
 		avp_diag("rede: sessao encontrada: \"%s\" em %s (estilo %d, fase %d)", s->name, ipstr, gamestyle, level);
@@ -404,6 +441,13 @@ static void Pump(void)
 				case PK_LEAVE:
 					if (p) HostRemovePeer(p, "saiu do jogo");
 					break;
+				case PK_COOP:
+					if (!p || psize < (int)sizeof(AVPNET_COOPEV)) break;
+					for (i = 0; i < NET_MAXPLAYERS; i++)
+						if (peers[i].used && &peers[i] != p)
+							SendPacket(peers[i].ip, peers[i].port, PK_COOP, p->id, DPID_ALLPLAYERS, payload, psize);
+					CoopCampaign_OnEvent(((AVPNET_COOPEV *)payload)->ev, ((AVPNET_COOPEV *)payload)->arg);
+					break;
 				default:
 					break;
 			}
@@ -436,6 +480,12 @@ static void Pump(void)
 					break;
 				case PK_PING:
 					if (ip == hostIp && port == hostPort) hostLastHeard = ns_time_ms();
+					break;
+				case PK_COOP:
+					if (ip == hostIp && port == hostPort && psize >= (int)sizeof(AVPNET_COOPEV)) {
+						hostLastHeard = ns_time_ms();
+						CoopCampaign_OnEvent(((AVPNET_COOPEV *)payload)->ev, ((AVPNET_COOPEV *)payload)->arg);
+					}
 					break;
 				case PK_LEAVE:
 					if (ip == hostIp && port == hostPort && AVPDPNetID) {
@@ -607,6 +657,7 @@ BOOL DirectPlay_UpdateSessionList(int *SelectedItem)
 				sessionIp[j] = sessionIp[j + 1];
 				sessionPort[j] = sessionPort[j + 1];
 				sessionSeen[j] = sessionSeen[j + 1];
+				sessionInfo[j] = sessionInfo[j + 1];
 			}
 			NumberOfSessionsFound--;
 			if (SelectedItem && *SelectedItem >= NumberOfSessionsFound && *SelectedItem > 0)
@@ -649,7 +700,15 @@ int DirectPlay_HostGame(char *playerName, char *sessionName,int species,int game
 		hostSession.version = AVP_MULTIPLAYER_VERSION;
 		hostSession.maxPlayers = maxPlayers;
 		hostSession.players = 1;
-		{
+		if (CoopCampaign.active) {
+			if (maxPlayers > 4) maxPlayers = 4;
+			hostSession.maxPlayers = maxPlayers;
+			hostSession.user2 = (gamestyle << 8) | (level & 0xff);
+			hostSession.campaign = 1;
+			hostSession.species = CoopCampaign.species;
+			hostSession.episode = CoopCampaign.episode;
+			hostSession.difficulty = CoopCampaign.difficulty;
+		} else {
 			char *custom = GetCustomMultiplayerLevelName(level, gamestyle);
 			if (custom && custom[0]) {
 				strncpy(hostSession.customLevel, custom, 39);
@@ -713,6 +772,14 @@ int DirectPlay_ConnectToSession(int sessionNumber, char *playerName)
 	glpDP = 1;
 	lastKeepAlive = ns_time_ms();
 
+	if (sessionInfo[sessionNumber].campaign) {
+		CoopCampaign.active = 1;
+		CoopCampaign.wasHost = 0;
+		CoopCampaign.species = sessionInfo[sessionNumber].species;
+		CoopCampaign.episode = sessionInfo[sessionNumber].episode;
+		CoopCampaign.difficulty = sessionInfo[sessionNumber].difficulty;
+		CoopCampaign.nextHostIp = hostIp;
+	}
 	InitAVPNetGameForJoin();
 	netGameData.levelNumber = SessionData[sessionNumber].levelIndex;
 	netGameData.joiningGameStatus = JOINNETGAME_WAITFORDESC;
@@ -750,4 +817,32 @@ void DirectPlay_EnumConnections()
 	netGameData.ipx_available = 0;
 	netGameData.modem_available = 0;
 	netGameData.serial_available = 0;
+}
+
+/* [Claude 18/12/2026] eventos do co-op da campanha: o cliente manda ao host, o host a todos */
+void Net_SendCoopEvent(int ev, int arg)
+{
+	AVPNET_COOPEV e;
+	int i;
+	if (!ns_is_open() || !glpDP) return;
+	e.ev = ev;
+	e.arg = arg;
+	if (netIsHost) {
+		for (i = 0; i < NET_MAXPLAYERS; i++)
+			if (peers[i].used)
+				SendPacket(peers[i].ip, peers[i].port, PK_COOP, AVPDPNetID, peers[i].id, &e, sizeof(e));
+	} else if (hostIp) {
+		SendPacket(hostIp, hostPort, PK_COOP, AVPDPNetID, hostId, &e, sizeof(e));
+	}
+}
+
+unsigned int Net_CurrentHostIp(void)
+{
+	return netIsHost ? 0 : hostIp;
+}
+
+/* para entrar sozinho na proxima fase do mesmo host */
+unsigned int Net_SessionIp(int i)
+{
+	return (i >= 0 && i < NumberOfSessionsFound) ? sessionIp[i] : 0;
 }

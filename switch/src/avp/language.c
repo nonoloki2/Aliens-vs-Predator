@@ -121,9 +121,25 @@ char *GetTextString(enum TEXTSTRING_ID stringID)
 			case TEXTSTRING_MAINMENU_CREDITS_HELP_NEW: return "View the credits.";
 			case TEXTSTRING_SWITCH_GRAPHICSMODE_NEW: return "Graphics Mode";
 			case TEXTSTRING_SWITCH_GRAPHICSMODE_HELP_NEW: return "Performance: smoother frame rate. Voodoo 3 3000 Mode: a tribute to the 3dfx Voodoo3 3000, with 2x supersampling and glowing light halos. Heavier on the GPU.";
+#if defined(AVP_COOP_BUILD)
+			/* [Claude 18/12/2026] co-op na campanha */
+			case TEXTSTRING_COOP_SINGLE_NEW: return "Single Player";
+			case TEXTSTRING_COOP_SINGLE_HELP_NEW: return "Play the campaign alone, as always.";
+			case TEXTSTRING_COOP_HOST_NEW: return "Co-op LAN: Host";
+			case TEXTSTRING_COOP_HOST_HELP_NEW: return "Choose a level and wait for a partner on the local network. Everyone plays the same species.";
+			case TEXTSTRING_COOP_JOIN_NEW: return "Co-op LAN: Join";
+			case TEXTSTRING_COOP_JOIN_HELP_NEW: return "Join a partner's campaign game of this species on the local network.";
+#endif
 			default: break;
 		}
 	}
+
+#if defined(AVP_COOP_BUILD)
+	/* [Claude 18/12/2026] "Single Player" no menu principal vira "Campaign": a escolha entre
+	 * sozinho e co-op vem depois da especie */
+	if (stringID == TEXTSTRING_MAINMENU_STARTSINGLEPLAYER) return "Campaign";
+	if (stringID == TEXTSTRING_MAINMENU_STARTSINGLEPLAYER_HELP) return "Play the story mode, alone or in co-op over the local network.";
+#endif
 
 	LOCALASSERT(stringID<MAX_NO_OF_TEXTSTRINGS);
 	if (stringID < MAX_NO_OF_TEXTSTRINGS) {
