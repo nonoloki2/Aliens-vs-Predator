@@ -90,8 +90,10 @@ Numa sessão de 20 minutos em 720p, feita **antes** da última otimização de G
 
 - **Alien:** o bote tem metade do alcance e é mais lento no ar. Continua letal, mas mata pela surpresa, como no filme, e não por saltos impossíveis.
 - **Marine:** toda fase da campanha começa com o Pulse Rifle e as duas pistolas com carregador cheio + 6, e com o lança-chamas cheio + 4.
-- **Lança-chamas com 600 de gás por tanque** (eram 100). No filme dava para usar o lança-chamas à vontade; no jogo original ele acabava rápido demais.
+- **Lança-chamas como no filme:** 1200 de gás por tanque (eram 100), o jato chega a cerca de 12 metros com o gatilho apertado (antes, 6 a 10 m) e causa o dobro do dano. Só o lança-chamas do jogador muda; o dos marines inimigos fica como era.
 - **Smartgun com 800 balas por carregador** (eram 500).
+- **Facehugger:** corre 20% mais devagar e não faz mais curvas laterais impossíveis. Se você o vê chegando de frente, o bote é bloqueado e ele é arremessado longe.
+- **Rainha (última fase do Marine):** ela não arremessa mais caixas. Começa dormindo no fundo do hangar e só acorda quando você estoura o encanamento da câmara de vácuo; daí vem atrás de você até ser lançada ao espaço.
 
 ## Instalação
 
@@ -137,7 +139,7 @@ Unofficial homebrew port of **Aliens versus Predator Gold** (Rebellion, 1999) fo
 
 - **Graphics:** native 720p/1080p, supersampling, trilinear filtering with mipmaps, per-pixel distance fog and restored light coronas. A **Voodoo 3 3000 Mode** (Audio/Visual Options) recreates the 3dfx Voodoo3 look: 16-bit dithered output with the Voodoo3 "22-bit" filter, and light halos.
 - **Stability:** fixes the random crash at the end of a level that had existed since the 1999 PC release: sounds now stop before the objects that own them are freed.
-- **Gameplay:** flamethrower tank 600 (was 100), Smartgun magazine 800 (was 500).
+- **Gameplay:** flamethrower tank 1200 (was 100), about 12 m reach and double damage; Smartgun magazine 800 (was 500); slower facehugger that can be blocked head-on; the Queen in the last Marine level no longer throws crates: she sleeps until you burst the airlock pipes.
 - **Credits:** 2026 version by nonoloki2 with Claude (Anthropic), with special thanks to Claude for the Voodoo effects.
 - **Performance:** built for the Switch's Cortex-A57 with LTO; capped and sleeping gibs; merged explosion lights; CPU boost while loading; built-in frame profiler.
 - **Audio/video:** FFmpeg 7.1 video decoder (intros, menu, campaign cutscenes, in-level video messages), level and menu music, and level sounds restored after 64-bit fixes.
