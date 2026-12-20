@@ -4698,7 +4698,7 @@ TEMPLATE_AMMO_DATA		TemplateAmmo[MAX_NO_OF_AMMO_TEMPLATES] =
 	/* AMMO_FLAMETHROWER */
 	{
 #if defined(__SWITCH__)
-		600*65536, /* [Claude 17/12/2026] pedido do usuario: 600 de gas por tanque (era 100), como no filme */
+		1200*65536, /* [Claude 20/12/2026] pedido do usuario: 1200 de gas por tanque (era 100; 600 em 17/12), como no filme */
 #else
 		100*65536,
 #endif

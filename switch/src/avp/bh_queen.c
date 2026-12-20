@@ -35,6 +35,9 @@
 #include "los.h"
 #include "bh_track.h"
 #include "scream.h"
+#if defined(__SWITCH__)
+#include "diag.h" /* [Claude 20/12/2026] log da rainha dormindo no hangar */
+#endif
 
 /* external global variables used in this file */
 extern int ModuleArraySize;
@@ -64,6 +67,19 @@ static STRATEGYBLOCK* LowerAirlockDoorSbptr=0;
 static VECTORCH LowerAirlockDoorStart;
 static STRATEGYBLOCK* LockerDoorSbptr=0;
 
+
+#if defined(__SWITCH__)
+/* [Claude 20/12/2026] Pedido do usuario, fase final do Marine (hangar):
+   - a rainha nao arremessa mais caixas: os objetos "QueenAmmo" saem da fase;
+   - ela comeca dormindo e so acorda quando o encanamento estoura (objeto da fase
+     que, ao ser destruido, aciona outro objeto: ver pvisible.c) ou quando a
+     camara de vacuo comeca a abrir (garantia, caso o cano nao tenha gatilho).
+   Dormindo = QueenObjectBias com o valor abaixo: assim o estado vai junto no save
+   sem mudar o tamanho do bloco salvo. Sem caixas, o bias nao e usado no hangar. */
+#define QUEEN_DORMINDO (-7777)
+int Switch_HangarGatilhosDestruidos=0;
+static int Switch_QueenSonoHealth=0; /* vida guardada enquanto dorme (tiros nao a ferem) */
+#endif
 
 #define QUEEN_MAX_OBJECT 10
 int NumQueenObjects;
@@ -353,6 +369,12 @@ void InitQueenBehaviour(void* bhdata, STRATEGYBLOCK *sbPtr)
 		if(!stricmp(LevelName,"hangar"))
 		{
 			queenStatus->QueenPlayerBias=1;
+#if defined(__SWITCH__)
+			queenStatus->QueenObjectBias=QUEEN_DORMINDO;
+			Switch_HangarGatilhosDestruidos=0;
+			Switch_QueenSonoHealth=0;
+			avp_diag("rainha: hangar, comeca dormindo");
+#endif
 		}
 		else
 		{
@@ -2575,6 +2597,17 @@ void QueenIsDamaged(STRATEGYBLOCK *sbPtr, DAMAGE_PROFILE *damage, int multiple,S
 	queenStatusPointer=(QUEEN_STATUS_BLOCK *)(sbPtr->SBdataptr);    
 	GLOBALASSERT(queenStatusPointer);
 
+#if defined(__SWITCH__)
+	if(queenStatusPointer->QueenObjectBias==QUEEN_DORMINDO)
+	{
+		/* [Claude 20/12/2026] dormindo ela nao sente tiros: so o encanamento a acorda */
+		if(Switch_QueenSonoHealth>0) sbPtr->SBDamageBlock.Health=Switch_QueenSonoHealth;
+		if(sbPtr->SBDamageBlock.Health<=0) sbPtr->SBDamageBlock.Health=ONE_FIXED;
+		if(Section && Section->current_damage.Health<=0) Section->current_damage.Health=1;
+		return;
+	}
+#endif
+
 	/* Ouch. */
 	if (sbPtr->SBDamageBlock.Health <= 0) {
 		if (queenStatusPointer->QueenState!=QBS_Dead) {
@@ -2762,6 +2795,18 @@ void FindQueenObjects()
 		{	
 			if(strstr(sbPtr->name,"QueenAmmo"))
 			{
+#if defined(__SWITCH__)
+				if(!stricmp(LevelName,"hangar"))
+				{
+					/* [Claude 20/12/2026] sem caixas para a rainha arremessar */
+					if(!sbPtr->SBflags.please_destroy_me)
+					{
+						avp_diag("rainha: caixa '%s' retirada da fase",sbPtr->name);
+						DestroyAnyStrategyBlock(sbPtr);
+					}
+					continue;
+				}
+#endif
 				if(NumQueenObjects<QUEEN_MAX_OBJECT)
 				{
 					QueenObjectList[NumQueenObjects++]=sbPtr;	
@@ -3206,8 +3251,50 @@ void QueenBehaviour(STRATEGYBLOCK *sbPtr)
 	}
 
 
-	HandleHangarAirlock();	
-	
+	HandleHangarAirlock();
+
+#if defined(__SWITCH__)
+	if(queenStatusPointer->QueenObjectBias==QUEEN_DORMINDO)
+	{
+		if(stricmp(LevelName,"hangar"))
+		{
+			queenStatusPointer->QueenObjectBias=1;
+		}
+		else if(Switch_HangarGatilhosDestruidos>0 || UpperAirlockDoorOpen || LowerAirlockDoorOpen)
+		{
+			/* acorda e vai atras do jogador */
+			avp_diag("rainha: acordou (gatilhos destruidos=%d, porta de cima=%d, porta de baixo=%d)",
+				Switch_HangarGatilhosDestruidos,(int)UpperAirlockDoorOpen,(int)LowerAirlockDoorOpen);
+			queenStatusPointer->QueenObjectBias=1;
+			queenStatusPointer->CurrentQueenObject=-1;
+			queenStatusPointer->QueenState=QBS_Engagement;
+			queenStatusPointer->QueenStateTimer=0;
+			queenStatusPointer->QueenTargetSB=Player->ObStrategyBlock;
+			queenStatusPointer->TargetPos=Player->ObStrategyBlock->DynPtr->Position;
+			queenStatusPointer->TempTarget=FALSE;
+			queenStatusPointer->TargetInfoValid=FALSE;
+			QueenSoundHiss(sbPtr);
+		}
+		else
+		{
+			/* dormindo: parada no lugar, sem pensar em nada */
+			if(Switch_QueenSonoHealth<=0 || sbPtr->SBDamageBlock.Health>Switch_QueenSonoHealth)
+				Switch_QueenSonoHealth=sbPtr->SBDamageBlock.Health;
+			if(sbPtr->SBdptr && queenStatusPointer->current_move==QM_Standby)
+			{
+				QueenMove_Standby(sbPtr);
+			}
+			else
+			{
+				dynPtr->LinVelocity.vx=0;
+				dynPtr->LinVelocity.vy=0;
+				dynPtr->LinVelocity.vz=0;
+			}
+			return;
+		}
+	}
+#endif
+
 
 	if(queenStatusPointer->QueenState==QBS_Dead)
 	{

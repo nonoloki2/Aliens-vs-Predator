@@ -6021,6 +6021,12 @@ int ParticleDynamics(PARTICLE *particlePtr, VECTORCH *obstacleNormalPtr, int *mo
 							}
 							else
 							{
+								#if defined(__SWITCH__)
+								/* [Claude 20/12/2026] chama do lanca-chamas do jogador (marcada em particle.c): dano dobrado */
+								if (particlePtr->ParticleID==PARTICLE_FLAME && particlePtr->Offset.vz==1 && dispPtr!=Player)
+									CauseDamageToObject(sbPtr,&TemplateAmmo[AMMO_FLAMETHROWER].MaxDamage[AvP.Difficulty], ONE_FIXED/200,NULL);
+								else
+#endif
 								CauseDamageToObject(sbPtr,&TemplateAmmo[AMMO_FLAMETHROWER].MaxDamage[AvP.Difficulty], ONE_FIXED/400,NULL);
 								sbPtr->SBDamageBlock.IsOnFire = 1;
 							}

@@ -48,6 +48,12 @@
 #define PREDPISTOLFLECHETTES_PARTICLES_PER_FRAME (MUL_FIXED(50,NormalFrameTime))
 #define TIME_FOR_PREDPISTOLFLECHETTE	(ONE_FIXED/50)
 #define TIME_FOR_FLAMETHROWER_PARTICLE	(ONE_FIXED/120)
+#if defined(__SWITCH__)
+/* [Claude 20/12/2026] pedido do usuario (como no filme): com o gatilho apertado a chama do
+   lanca-chamas do jogador vai 12 m para a frente e causa o dobro do dano. 1 enquanto
+   PlayerFireFlameThrower (weapons.c) solta as chamas; marca as particulas (particle.c). */
+int Switch_ChamaDoJogador=0;
+#endif
 #define NEAR_WEAPON_FUDGE 1
 #define PREDPISTOL_SPREAD	(4)
 
@@ -2606,6 +2612,13 @@ void FireFlameThrower(VECTORCH *base_position,VECTORCH *base_offset,MATRIXCH *or
 		velocity.vx = ((FastRandom()&1023) - 512);//*2;
 		velocity.vy = ((FastRandom()&1023) - 512);//*2;
 		velocity.vz = ((FastRandom()&511) + 200+512)*16;
+#if defined(__SWITCH__)
+		if (Switch_ChamaDoJogador) {
+			/* a chama vive 0,5 s: 17,6 a 25,8 m/s leva a frente do jato a ~12 m
+			   (o original, 11,4 a 19,6 m/s, chegava a 6-10 m) */
+			velocity.vz = ((FastRandom()&511) + 1100)*16;
+		}
+#endif
 		RotateVector(&velocity,orientmat);
 		MakeParticle(&position,&(velocity),PARTICLE_FLAME);
 	}

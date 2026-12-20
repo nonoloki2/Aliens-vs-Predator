@@ -1638,6 +1638,14 @@ void MakeParticle(VECTORCH *positionPtr, VECTORCH *velocityPtr, enum PARTICLE_ID
 			{
 				particlePtr->Offset.vx = (FastRandom()&4095);
 				particlePtr->Offset.vy = ((FastRandom()&32767) - 16384);
+#if defined(__SWITCH__)
+				{
+					/* [Claude 20/12/2026] marca a chama que saiu do lanca-chamas do jogador
+					   (Offset.vz nao e usado pelas chamas): o dano dela e dobrado em dynamics.c */
+					extern int Switch_ChamaDoJogador;
+					particlePtr->Offset.vz = (particleID==PARTICLE_FLAME) ? Switch_ChamaDoJogador : 0;
+				}
+#endif
 
 				particlePtr->LifeTime = ONE_FIXED/2;
 				break;

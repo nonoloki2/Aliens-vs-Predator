@@ -6354,6 +6354,9 @@ void PredPistol_Firing(void *playerStatus, PLAYER_WEAPON_DATA *weaponPtr) {
 
 }
 
+#if defined(__SWITCH__)
+extern int Switch_ChamaDoJogador;
+#endif
 int PlayerFireFlameThrower(PLAYER_WEAPON_DATA *weaponPtr) {
 
 	VECTORCH *firingpos;
@@ -6395,9 +6398,13 @@ int PlayerFireFlameThrower(PLAYER_WEAPON_DATA *weaponPtr) {
 
 	CurrentGameStats_WeaponFired(PlayerStatusPtr->SelectedWeaponSlot,NormalFrameTime);
 
+#if defined(__SWITCH__)
+	/* [Claude 20/12/2026] chamas do jogador: alcance de 12 m e dano dobrado (bh_weap.c, dynamics.c) */
+	Switch_ChamaDoJogador=1;
+#endif
 	if ((PWMFSDP)&&(PlayersTarget.Distance>2500)) {	//Was 1700
 		VECTORCH null_vec={0,0,0};
-	
+
 		textprint("Hierarchical Flamethrower Fire!\n");
 	
 		firingpos=&PWMFSDP->World_Offset;
@@ -6450,6 +6457,9 @@ int PlayerFireFlameThrower(PLAYER_WEAPON_DATA *weaponPtr) {
 		FireFlameThrower(&Firing_Position,&null_vec,&PlayersWeapon.ObMat,0, &Flamethrower_Timer);
 		#endif
 	}
+#if defined(__SWITCH__)
+	Switch_ChamaDoJogador=0;
+#endif
 
 
 	return(1);

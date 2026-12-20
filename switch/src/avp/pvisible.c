@@ -45,6 +45,10 @@
 
 #define UseLocalAssert Yes
 #include "ourasert.h"
+#if defined(__SWITCH__)
+#include "diag.h" /* [Claude 20/12/2026] log do encanamento do hangar */
+extern char LevelName[];
+#endif
 
 #define HMODEL_HACK 0
 
@@ -1552,6 +1556,20 @@ void InanimateObjectIsDamaged(STRATEGYBLOCK *sbPtr, DAMAGE_PROFILE *damage, int 
 			return;
 		}
         
+#if defined(__SWITCH__)
+        /* [Claude 20/12/2026] fase final do Marine: o encanamento que estoura (objeto que,
+           destruido, aciona outro objeto da fase) acorda a rainha (ver bh_queen.c) */
+        if(sbPtr->SBDamageBlock.Health <= 0 && !objectstatusptr->Indestructable && !stricmp(LevelName,"hangar"))
+        {
+                extern int Switch_HangarGatilhosDestruidos;
+                int gatilho = (objectstatusptr->event_target &&
+                        (objectstatusptr->event_target->triggering_event & ObjectEventFlag_Destroyed));
+                avp_diag("hangar: objeto '%s' destruido, %s",
+                        sbPtr->name ? sbPtr->name : "?",
+                        gatilho ? "aciona outro objeto da fase" : "sem gatilho");
+                if(gatilho) Switch_HangarGatilhosDestruidos++;
+        }
+#endif
         //if object has been destroyed , see if it has a target that it needs to notify
         if(objectstatusptr->event_target)
         {
