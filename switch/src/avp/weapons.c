@@ -340,6 +340,8 @@ int AccuracyStats_TargetFilter(STRATEGYBLOCK *sbPtr);
 *                                     F U N C T I O N S	                                    *
 ****************************************************************************************KJL*/
 
+extern int PredatorDisc_TriggerRecall(void);
+
 int Predator_WantToChangeWeapon(PLAYER_STATUS *playerStatusPtr, PLAYER_WEAPON_DATA *weaponPtr) {
 
 	if ((
@@ -706,7 +708,25 @@ void UpdateWeaponStateMachine(void)
 	}
 
     twPtr = &TemplateWeapon[weaponPtr->WeaponIDNumber];
-    
+
+	/* [Claude 21/12/2026] Disco preso na parede (ou caido): o proximo aperto do
+	   gatilho puxa o disco de volta para a mao, qualquer que seja a arma (o jogo
+	   ja trocou sozinho para as laminas). Esse aperto nao ataca, e o gatilho fica
+	   bloqueado ate ser solto, para nao arremessar o disco na mesma apertada.
+	   Com o disco voando, o gatilho continua atacando normalmente. */
+	{
+		static int discTriggerPrev = 0;
+		static int discTriggerBlock = 0;
+		int fire = playerStatusPtr->Mvt_InputRequests.Flags.Rqst_FirePrimaryWeapon;
+
+		if ((AvP.PlayerType==I_Predator) && fire && !discTriggerPrev) {
+			if (PredatorDisc_TriggerRecall()) discTriggerBlock = 1;
+		}
+		discTriggerPrev = fire;
+		if (!fire) discTriggerBlock = 0;
+		if (discTriggerBlock) playerStatusPtr->Mvt_InputRequests.Flags.Rqst_FirePrimaryWeapon = 0;
+	}
+
  	CalculatePlayersTarget(twPtr,weaponPtr);
 
 	playerStatusPtr->Encumberance=twPtr->Encum_Idle; //Default state

@@ -593,7 +593,13 @@ void InitialisePlayersInventory(PLAYER_STATUS *playerStatusPtr)
             	playerStatusPtr->WeaponSlot[a].PrimaryMagazinesRemaining=5;
 				playerStatusPtr->WeaponSlot[a].Possessed=1;
 			}
+#if defined(__SWITCH__)
+			/* [Claude 21/12/2026] Pedido do usuario: o Predador tem o disco em todas as fases
+			 * (as primeiras fases da campanha comecam sem ele). Fora de partidas em rede. */
+			if(StartingEquipment.predator_disc || AvP.Network==I_No_Network)
+#else
 			if(StartingEquipment.predator_disc)
+#endif
 			{
 				a=SlotForThisWeapon(WEAPON_PRED_DISC);
             	playerStatusPtr->WeaponSlot[a].PrimaryMagazinesRemaining=1;
@@ -1847,6 +1853,44 @@ void Recall_Disc(void) {
 			#endif
 		}
 	}
+}
+
+/* [Claude 21/12/2026] Disco do Predador volta pelo gatilho (pedido do usuario).
+   Chamada a cada aperto do gatilho. Se o Predador esta sem disco e o disco esta
+   preso na parede (ou caido como item), puxa o disco para a mao com o Recall_Disc
+   original (som de disco recuperado e troca automatica para o disco) e devolve 1,
+   para esse aperto nao virar ataque. Disco voando ou ja na mao: devolve 0. */
+int PredatorDisc_TriggerRecall(void) {
+	PLAYER_STATUS *playerStatusPtr;
+	PLAYER_WEAPON_DATA *discPtr;
+	int slot, a, stuck;
+
+	if (AvP.PlayerType!=I_Predator) return 0;
+
+	playerStatusPtr = (PLAYER_STATUS *) (Player->ObStrategyBlock->SBdataptr);
+	slot = SlotForThisWeapon(WEAPON_PRED_DISC);
+	if (slot == -1) return 0;
+	discPtr = &(playerStatusPtr->WeaponSlot[slot]);
+	if (!discPtr->Possessed) return 0;
+	if (discPtr->PrimaryRoundsRemaining || discPtr->PrimaryMagazinesRemaining) return 0;
+	if (playerStatusPtr->FieldCharge < RecallDisc_Charge) return 0;
+
+	stuck = 0;
+	for (a=0; a<NumActiveStBlocks; a++) {
+		STRATEGYBLOCK *candidate=ActiveStBlockList[a];
+		if (!candidate->DynPtr) continue;
+		if (candidate->I_SBtype==I_BehaviourPredatorDisc_SeekTrack) {
+			PC_PRED_DISC_BEHAV_BLOCK *bbPtr = (PC_PRED_DISC_BEHAV_BLOCK *) candidate->SBdataptr;
+			if (!bbPtr->Stuck) return 0; /* ainda voando: deixa ele voltar sozinho */
+			stuck = 1;
+		} else if (ObjectIsDiscPickup(candidate)) {
+			stuck = 1;
+		}
+	}
+	if (!stuck) return 0;
+
+	Recall_Disc();
+	return 1;
 }
 
 int ObjectIsPlayersDisc(STRATEGYBLOCK *sbPtr) {
