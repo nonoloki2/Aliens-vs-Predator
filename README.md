@@ -73,6 +73,7 @@ Numa sessão de 20 minutos em 720p, feita **antes** da última otimização de G
 - **Decodificador de vídeo reescrito** para o FFmpeg 7.1: logos da Fox e da Rebellion, fundo animado do menu, abertura de cada campanha (o pesadelo do Marine com o facehugger) e finais.
 - **Música:** a trilha de entrada e as faixas de cada fase, que no PC vinham do CD e no Switch saem dos arquivos da versão Classic.
 - **Sons das fases restaurados:** alavancas, elevadores, ventiladores e som ambiente estavam mudos por um bug de 64 bits na leitura dos mapas.
+- **Sons do filme para o Predador (opcional):** o tiro do shoulder cannon e o som dos triângulos vermelhos da mira podem ser trocados pelos do filme *Predador* (1987). Coloque os `.wav` em `/switch/avp/custom_sounds/` com os nomes `pred_shouldercannon.wav` e `pred_mira.wav` (PCM de 8 ou 16 bits, mono ou estéreo). Sem os arquivos, o jogo usa os sons originais. Os sons não vêm no pacote; o `avp_log.txt` registra se a troca funcionou.
 
 ## Estabilidade e controles
 
@@ -94,6 +95,7 @@ Numa sessão de 20 minutos em 720p, feita **antes** da última otimização de G
 - **Smartgun com 800 balas por carregador** (eram 500).
 - **Facehugger:** corre 20% mais devagar e não faz mais curvas laterais impossíveis. Se você o vê chegando de frente, o bote é bloqueado e ele é arremessado longe.
 - **Rainha (última fase do Marine):** ela não arremessa mais caixas. Começa dormindo no fundo do hangar e só acorda quando você estoura o encanamento da câmara de vácuo; daí vem atrás de você até ser lançada ao espaço.
+- **Predador com energia quase infinita:** a camuflagem gasta 2% do original e a energia recarrega 7 vezes mais rápido. Pistola, shoulder cannon, medicomp, disco e as demais armas de energia gastam 7 vezes menos. O mínimo de energia para ligar a camuflagem não mudou.
 
 ## Instalação
 
@@ -139,10 +141,10 @@ Unofficial homebrew port of **Aliens versus Predator Gold** (Rebellion, 1999) fo
 
 - **Graphics:** native 720p/1080p, supersampling, trilinear filtering with mipmaps, per-pixel distance fog and restored light coronas. A **Voodoo 3 3000 Mode** (Audio/Visual Options) recreates the 3dfx Voodoo3 look: 16-bit dithered output with the Voodoo3 "22-bit" filter, and light halos.
 - **Stability:** fixes the random crash at the end of a level that had existed since the 1999 PC release: sounds now stop before the objects that own them are freed.
-- **Gameplay:** flamethrower tank 1200 (was 100), about 12 m reach and double damage; Smartgun magazine 800 (was 500); slower facehugger that can be blocked head-on; the Queen in the last Marine level no longer throws crates: she sleeps until you burst the airlock pipes.
+- **Gameplay:** flamethrower tank 1200 (was 100), about 12 m reach and double damage; Smartgun magazine 800 (was 500); slower facehugger that can be blocked head-on; the Queen in the last Marine level no longer throws crates: she sleeps until you burst the airlock pipes; near-infinite Predator energy (cloak drains 2% of the original, recharge 7x faster, energy weapons cost 7x less).
 - **Credits:** 2026 version by nonoloki2 with Claude (Anthropic), with special thanks to Claude for the Voodoo effects.
 - **Performance:** built for the Switch's Cortex-A57 with LTO; capped and sleeping gibs; merged explosion lights; CPU boost while loading; built-in frame profiler.
-- **Audio/video:** FFmpeg 7.1 video decoder (intros, menu, campaign cutscenes, in-level video messages), level and menu music, and level sounds restored after 64-bit fixes.
+- **Audio/video:** FFmpeg 7.1 video decoder (intros, menu, campaign cutscenes, in-level video messages), level and menu music, and level sounds restored after 64-bit fixes. Optional movie sounds for the Predator shoulder cannon and targeting triangles: put your own `pred_shouldercannon.wav` and `pred_mira.wav` in `/switch/avp/custom_sounds/`.
 - **Controls and stability:** Switch controllers, several 64-bit crash fixes, clear message instead of a crash in applet mode.
 
 Beta: the Marine campaign is tested; Predator, Alien and multiplayer are not. [Download the latest release](https://github.com/nonoloki2/Aliens-vs-Predator/releases/latest).
