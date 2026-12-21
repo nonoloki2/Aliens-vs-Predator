@@ -66,10 +66,10 @@
 #define PULSERIFLE_MINIMUM_BURST	(4)
 #define SMARTGUN_MINIMUM_BURST	(8)
 
-#define MEDICOMP_USE_THRESHOLD	(10*ONE_FIXED)
-#define MEDICOMP_DRAIN_BLOCK	((10*ONE_FIXED)-1)
-#define EXTINGUISHER_USE_THRESHOLD	(3*ONE_FIXED)
-#define EXTINGUISHER_DRAIN_BLOCK	(3*ONE_FIXED)
+#define MEDICOMP_USE_THRESHOLD	((10*ONE_FIXED)/7) /* consumo 7x menor (pedido do usuario) */
+#define MEDICOMP_DRAIN_BLOCK	(((10*ONE_FIXED)/7)-1)
+#define EXTINGUISHER_USE_THRESHOLD	((3*ONE_FIXED)/7)
+#define EXTINGUISHER_DRAIN_BLOCK	((3*ONE_FIXED)/7)
 #define GREENFLASH_INTENSITY	(5*ONE_FIXED)
 
 #define CASTER_CHARGERATIO (2)
@@ -92,10 +92,10 @@ static int WBStrikeTime=(ONE_FIXED>>1);
 static int ACStrikeTime=(ONE_FIXED/6);
 int AutoSwap=-1;
 
-int PredPistol_ShotCost=120000;  /* Changed from 60000 (Fox value), 1/3/99 */
+int PredPistol_ShotCost=(120000/7);  /* consumo 7x menor (pedido do usuario); original 120000 */
 int Caster_Jumpstart=10000;
 int Caster_Chargetime=150000;
-int Caster_ChargeRatio=400000;
+int Caster_ChargeRatio=(400000/7); /* consumo 7x menor (pedido do usuario) */
 int Caster_TrickleRate=0;
 int Caster_TrickleLevel=16384;
 int Caster_MinCharge=0;
@@ -8632,7 +8632,7 @@ void PlasmaCaster_Recoil(void *playerStatus, PLAYER_WEAPON_DATA *weaponPtr) {
 	}
 }
 
-#define FIREPREDPISTOL_FIELDCHARGE (ONE_FIXED>>2)
+#define FIREPREDPISTOL_FIELDCHARGE ((ONE_FIXED>>2)/7)
 
 int FirePredPistol(PLAYER_WEAPON_DATA *weaponPtr)
 {
@@ -11018,8 +11018,8 @@ int PlayerFirePredPistolFlechettes(PLAYER_WEAPON_DATA *weaponPtr) {
 	ProveHModel(&PlayersWeaponHModelController,&PlayersWeapon);
 
 	if (playerStatusPtr->FieldCharge>0) {
-		playerStatusPtr->FieldCharge-=(NormalFrameTime);
-		CurrentGameStats_ChargeUsed(NormalFrameTime);
+		playerStatusPtr->FieldCharge-=(NormalFrameTime/7); /* consumo 7x menor */
+		CurrentGameStats_ChargeUsed(NormalFrameTime/7);
 		if (playerStatusPtr->FieldCharge<0) {
 			playerStatusPtr->FieldCharge=0;
 		}

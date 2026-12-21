@@ -61,10 +61,10 @@ int HtoHStrikes;
 int CurrentLightAtPlayer;
 int TauntSoundPlayed;
 
-int TrickleCharge=9000;
-int CloakDrain=12000;
+int TrickleCharge=63000;            /* pedido do usuario: recarga 7x mais rapida (original 9000) */
+int CloakDrain=240;                 /* camuflagem gasta 2% do original (12000) */
 int CloakThreshold=(5*ONE_FIXED);
-int CloakPowerOnDrain=(2*ONE_FIXED);
+int CloakPowerOnDrain=((2*ONE_FIXED)/50); /* ligar a camuflagem: 2% do original */
 
 extern DPID myNetworkKillerId;
 extern DPID myIgniterId;

@@ -43,7 +43,7 @@ int AutoWeaponChangeOn = TRUE;
 
 PLAYER_STARTING_EQUIPMENT StartingEquipment;
 
-int RecallDisc_Charge=400000;
+int RecallDisc_Charge=(400000/7); /* consumo 7x menor (pedido do usuario) */
 
 #define MEDICOMP_MAX_AMMO	(ONE_FIXED*4)
 
