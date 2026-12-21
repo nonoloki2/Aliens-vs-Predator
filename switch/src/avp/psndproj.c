@@ -849,6 +849,7 @@ char * SecondSoundDir = 0;
 static const char * FirstSoundDir = "SOUND\\";
 
 static int FindAndLoadWavFileInternal(int soundNum,char* wavFileName);
+static void LoadCustomSoundOverrides(void);
 
 /* [Claude 16/12/2026] registra no log os sons de fase que nao carregaram (antes falhavam mudos) */
 int FindAndLoadWavFile(int soundNum,char* wavFileName)
@@ -1019,4 +1020,44 @@ void LoadSounds(char *soundDirectory)
 	}
 
 	ReleaseRebSndFile(rebSndBuffer);
+
+	LoadCustomSoundOverrides();
+}
+
+/* [Claude 21/12/2026] Sons do filme (Predator 1987) no lugar dos originais, pedido do usuario.
+   Os .wav ficam no cartao, em <pasta do jogo>/custom_sounds/ (PCM 8 ou 16 bits, mono ou estereo).
+   Se o arquivo nao existir, o som original do common.ffl continua valendo. */
+static void LoadCustomSoundOverrides(void)
+{
+	extern void avp_diag(const char *fmt, ...);
+	static const struct { SOUNDINDEX sid; const char *file; } overrides[] = {
+		/* tiro do shoulder cannon (plasmacaster): jogador, predadores NPC e fantasmas de rede */
+		{ SID_PRED_LAUNCHER,                      "custom_sounds/pred_shouldercannon.wav" },
+		/* triangulos vermelhos da mira indo para o alvo */
+		{ SID_PREDATOR_PLASMACASTER_REDTRIANGLES, "custom_sounds/pred_mira.wav" },
+	};
+	int i;
+
+	for (i = 0; i < (int)(sizeof(overrides)/sizeof(overrides[0])); i++) {
+		SOUNDINDEX sid = overrides[i].sid;
+		FILE *fp = OpenGameFile(overrides[i].file, FILEMODE_READONLY, FILETYPE_PERM);
+		if (!fp) {
+			avp_diag("som: %s nao encontrado, mantendo o original (sid=%d)", overrides[i].file, (int)sid);
+			continue;
+		}
+		fclose(fp);
+
+		if (GameSounds[sid].loaded) PlatEndGameSound(sid);
+
+		if (LoadWavFile(sid, (char *)overrides[i].file)) {
+			GameSounds[sid].loaded = 1;
+			GameSounds[sid].activeInstances = 0;
+			GameSounds[sid].volume = VOLUME_DEFAULT;
+			GameSounds[sid].pitch = PITCH_DEFAULTPLAT; /* o arquivo novo toca na altura gravada */
+			InitialiseBaseFrequency(sid);
+			avp_diag("som: sid=%d trocado por %s", (int)sid, overrides[i].file);
+		} else {
+			avp_diag("som: falha ao carregar %s (sid=%d fica mudo)", overrides[i].file, (int)sid);
+		}
+	}
 }
