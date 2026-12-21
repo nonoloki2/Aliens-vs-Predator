@@ -96,6 +96,7 @@ Numa sessão de 20 minutos em 720p, feita **antes** da última otimização de G
 - **Facehugger:** corre 20% mais devagar e não faz mais curvas laterais impossíveis. Se você o vê chegando de frente, o bote é bloqueado e ele é arremessado longe.
 - **Rainha (última fase do Marine):** ela não arremessa mais caixas. Começa dormindo no fundo do hangar e só acorda quando você estoura o encanamento da câmara de vácuo; daí vem atrás de você até ser lançada ao espaço.
 - **Predador com energia quase infinita:** a camuflagem gasta 2% do original e a energia recarrega 7 vezes mais rápido. Pistola, shoulder cannon, medicomp, disco e as demais armas de energia gastam 7 vezes menos. O mínimo de energia para ligar a camuflagem não mudou.
+- **Disco do Predador:** o Predador tem o disco em todas as fases. Se o disco ficar preso numa parede, aperte o gatilho (ZR) e ele volta para a mão. Enquanto o disco voa, o jogo passa para as lâminas, como no original.
 
 ## Instalação
 
@@ -141,7 +142,7 @@ Unofficial homebrew port of **Aliens versus Predator Gold** (Rebellion, 1999) fo
 
 - **Graphics:** native 720p/1080p, supersampling, trilinear filtering with mipmaps, per-pixel distance fog and restored light coronas. A **Voodoo 3 3000 Mode** (Audio/Visual Options) recreates the 3dfx Voodoo3 look: 16-bit dithered output with the Voodoo3 "22-bit" filter, and light halos.
 - **Stability:** fixes the random crash at the end of a level that had existed since the 1999 PC release: sounds now stop before the objects that own them are freed.
-- **Gameplay:** flamethrower tank 1200 (was 100), about 12 m reach and double damage; Smartgun magazine 800 (was 500); slower facehugger that can be blocked head-on; the Queen in the last Marine level no longer throws crates: she sleeps until you burst the airlock pipes; near-infinite Predator energy (cloak drains 2% of the original, recharge 7x faster, energy weapons cost 7x less).
+- **Gameplay:** flamethrower tank 1200 (was 100), about 12 m reach and double damage; Smartgun magazine 800 (was 500); slower facehugger that can be blocked head-on; the Queen in the last Marine level no longer throws crates: she sleeps until you burst the airlock pipes; near-infinite Predator energy (cloak drains 2% of the original, recharge 7x faster, energy weapons cost 7x less); the Predator has the disc in every level, and a disc stuck in a wall comes back to his hand with the trigger (ZR).
 - **Credits:** 2026 version by nonoloki2 with Claude (Anthropic), with special thanks to Claude for the Voodoo effects.
 - **Performance:** built for the Switch's Cortex-A57 with LTO; capped and sleeping gibs; merged explosion lights; CPU boost while loading; built-in frame profiler.
 - **Audio/video:** FFmpeg 7.1 video decoder (intros, menu, campaign cutscenes, in-level video messages), level and menu music, and level sounds restored after 64-bit fixes. Optional movie sounds for the Predator shoulder cannon and targeting triangles: put your own `pred_shouldercannon.wav` and `pred_mira.wav` in `/switch/avp/custom_sounds/`.
