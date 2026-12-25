@@ -125,6 +125,12 @@ extern int FireBurstWeapon(PLAYER_WEAPON_DATA *weaponPtr);
 extern int FireMinigun(PLAYER_WEAPON_DATA *weaponPtr);
 extern int FireAutomaticWeapon(PLAYER_WEAPON_DATA *weaponPtr);
 extern int FireNonAutomaticWeapon(PLAYER_WEAPON_DATA *weaponPtr);
+/* [Claude 25/12/2026] shotgun do marine (shotgun.c) */
+extern int FireMarineShotgun(PLAYER_WEAPON_DATA *weaponPtr);
+extern void MarineShotgunInit(PLAYER_WEAPON_DATA *weaponPtr);
+extern void MarineShotgunRecoil(void *playerStatus, PLAYER_WEAPON_DATA *weaponPtr);
+extern void MarineShotgunReload(void *playerStatus, PLAYER_WEAPON_DATA *weaponPtr);
+extern void MarineShotgunIdle(void *playerStatus, PLAYER_WEAPON_DATA *weaponPtr);
 extern int FireNonAutomaticSecondaryAmmo(PLAYER_WEAPON_DATA *weaponPtr);
 extern int GrenadeLauncherChangeAmmo(PLAYER_WEAPON_DATA *weaponPtr);
 extern int PredDiscChangeMode(PLAYER_WEAPON_DATA *weaponPtr);
@@ -160,7 +166,7 @@ enum WEAPON_ID MarineWeaponKey[MAX_NO_OF_WEAPON_SLOTS] = {
 	WEAPON_FRISBEE_LAUNCHER,
 	WEAPON_MARINE_PISTOL,
 	WEAPON_TWO_PISTOLS,
-	NULL_WEAPON,
+	WEAPON_AUTOSHOTGUN, /* [Claude 25/12/2026] slot livre: shotgun de bomba (shotgun.c) */
 	#if 1
 	WEAPON_CUDGEL
 	#else
@@ -380,25 +386,27 @@ TEMPLATE_WEAPON_DATA	TemplateWeapon[MAX_NO_OF_WEAPON_TEMPLATES] =
 		AMMO_SHOTGUN,
 		/* SecondaryAmmoID; */
 		AMMO_NONE,
-		   
-		FireNonAutomaticWeapon, /* FirePrimaryFunction */
+
+		/* [Claude 25/12/2026] shotgun de bomba do marine (shotgun.c), pedido do usuario.
+		   Tempos e animacoes de bombear/recarregar sao os do lanca-granadas do AvP. */
+		FireMarineShotgun, /* FirePrimaryFunction */
 		NULL, /* FireSecondaryFunction */
-		NULL,	/* WeaponInitFunction */
+		MarineShotgunInit,	/* WeaponInitFunction */
 
 	    /* TimeOutRateForState[MAX_NO_OF_WEAPON_STATES]; in 16.16 */
 		{
-			0,/* WEAPONSTATE_IDLE	*/
-			
+			65536,/* WEAPONSTATE_IDLE	*/
+
 			WEAPONSTATE_INSTANTTIMEOUT, /* WEAPONSTATE_FIRING_PRIMARY */
-		   	65536*8,					/* WEAPONSTATE_RECOIL_PRIMARY */
-			65536*4,					/* WEAPONSTATE_RELOAD_PRIMARY */
+		   	(65536*3)/4,				/* WEAPONSTATE_RECOIL_PRIMARY */
+			(65536*3)/4,				/* WEAPONSTATE_RELOAD_PRIMARY */
 
 			WEAPONSTATE_INSTANTTIMEOUT, /* WEAPONSTATE_FIRING_SECONDARY	*/
 			WEAPONSTATE_INSTANTTIMEOUT,	/* WEAPONSTATE_RECOIL_SECONDARY	*/
 			WEAPONSTATE_INSTANTTIMEOUT,	/* WEAPONSTATE_RELOAD_SECONDARY	*/
 										
-			65536*8,					/* WEAPONSTATE_SWAPPING_IN	*/
-			65536*8,					/* WEAPONSTATE_SWAPPING_OUT	*/
+			65536*4,					/* WEAPONSTATE_SWAPPING_IN	*/
+			65536*4,					/* WEAPONSTATE_SWAPPING_OUT	*/
 			65536,						/* WEAPONSTATE_JAMMED */
 			WEAPONSTATE_INSTANTTIMEOUT, /* WEAPONSTATE_WAITING */
 
@@ -407,48 +415,48 @@ TEMPLATE_WEAPON_DATA	TemplateWeapon[MAX_NO_OF_WEAPON_TEMPLATES] =
 
 		},
 		{
-			NULL,  /* WEAPONSTATE_IDLE	*/
+			MarineShotgunIdle,  /* WEAPONSTATE_IDLE	*/
 			NULL,  /* WEAPONSTATE_FIRING_PRIMARY */
-			NULL,  /* WEAPONSTATE_RECOIL_PRIMARY */
-			NULL,  /* WEAPONSTATE_RELOAD_PRIMARY */
+			MarineShotgunRecoil,  /* WEAPONSTATE_RECOIL_PRIMARY */
+			MarineShotgunReload,  /* WEAPONSTATE_RELOAD_PRIMARY */
 			NULL,  /* WEAPONSTATE_FIRING_SECONDARY	*/
 			NULL,  /* WEAPONSTATE_RECOIL_SECONDARY	*/
 			NULL,  /* WEAPONSTATE_RELOAD_SECONDARY	*/
-			NULL,  /* WEAPONSTATE_SWAPPING_IN	*/
-			NULL,  /* WEAPONSTATE_SWAPPING_OUT	*/
-			NULL,  /* WEAPONSTATE_JAMMED */
-			NULL,  /* WEAPONSTATE_WAITING */
-			NULL,  /* WEAPONSTATE_READYING */
-			NULL,  /* WEAPONSTATE_UNREADYING */
+			GrenadeLauncher_SwapIn,  /* WEAPONSTATE_SWAPPING_IN	*/
+			GrenadeLauncher_SwapOut,  /* WEAPONSTATE_SWAPPING_OUT	*/
+			MarineShotgunIdle,  /* WEAPONSTATE_JAMMED */
+			MarineShotgunIdle,  /* WEAPONSTATE_WAITING */
+			MarineShotgunIdle,  /* WEAPONSTATE_READYING */
+			MarineShotgunIdle,  /* WEAPONSTATE_UNREADYING */
 		},
 		/* ProbabilityOfJamming; */
-	    32,
+	    0,
 	    /* FiringRate;	*/
 	    1*65536,
-	    
+
 		/* SmartTargetSpeed; signed int, how fast the crosshair moves. */
 		4,
 	    /* GunCrosshairSpeed;  integer, how fast the gun moves. */
 	    160,
 	    /* SmartTargetRadius in pixels */
-	    5500,
+	    0,
 		/* RestPosition; */
 		{0,0,0},
-		
+
 		/* RecoilMaxZ; */
-		80,
+		0,
 		/* RecoilMaxRandomZ; */
-		31,
+		0,
 		/* RecoilMaxXTilt; */
-		-31,
+		0,
 		/* RecoilMaxYTilt; */
-		15,
+		0,
 
 		/* StrikePosition */
 		{0,0,0},
 
 		/* Name; */
-		TEXTSTRING_BLANK,
+		TEXTSTRING_AMMO_SHORTNAME_SHOTGUN,
 
 		/* WeaponShapeName; */
 		/* dummy shape*/
@@ -456,13 +464,13 @@ TEMPLATE_WEAPON_DATA	TemplateWeapon[MAX_NO_OF_WEAPON_TEMPLATES] =
 		/* MuzzleFlashShapeName; */
 	    "Sntrymuz",
 		/* RiffName */
-		NULL,
+		"MarineWeapons",
 		/* HierarchyName */
-		NULL,
+		"Grenade Launcher",
 		/* InitialSequenceType */
-		-1,
+		(int)HMSQT_MarineHUD,
 		/* InitialSubSequence */
-		-1,
+		(int)MHSS_Stationary,
 
 		#if USE_ENCUMBERANCE
 		{ /* Encum_Idle */

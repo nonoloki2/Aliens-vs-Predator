@@ -545,6 +545,12 @@ void InitialisePlayersInventory(PLAYER_STATUS *playerStatusPtr)
 					playerStatusPtr->WeaponSlot[a].Possessed=1;
 					playerStatusPtr->WeaponSlot[a].PrimaryMagazinesRemaining=4+1;
 				}
+				/* [Claude 25/12/2026] shotgun de bomba desde o inicio da fase (shotgun.c) */
+				a=SlotForThisWeapon(WEAPON_AUTOSHOTGUN);
+				if (a!=-1) {
+					playerStatusPtr->WeaponSlot[a].Possessed=1;
+					playerStatusPtr->WeaponSlot[a].PrimaryMagazinesRemaining=6+1;
+				}
 #endif
 				/* Conditional cudgel! */
 				a=SlotForThisWeapon(WEAPON_CUDGEL);

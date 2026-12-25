@@ -114,6 +114,7 @@ export OFILES 	:=	src/avp/ai_sight.o \
 					src/avp/bh_agun.o \
 					src/avp/bh_ais.o \
 					src/avp/bh_alien.o \
+					src/avp/shotgun.o \
 					src/avp/bh_binsw.o \
 					src/avp/bh_cable.o \
 					src/avp/bh_corpse.o \

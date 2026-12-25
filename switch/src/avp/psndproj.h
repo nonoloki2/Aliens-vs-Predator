@@ -363,6 +363,7 @@ typedef enum soundindex
 #define SID_CUSTOM_PRED_ANYTIME1  SID_UNUSED_237
 #define SID_CUSTOM_PRED_ANYTIME2  SID_UNUSED_238
 #define SID_CUSTOM_SHOTGUN        SID_UNUSED_239
+#define SID_CUSTOM_SHOTGUN_PUMP   SID_UNUSED_235
 
 /* recebe o DAMAGE_PROFILE* da morte (void* porque o tipo e anonimo em equipmnt.h) */
 extern void PredatorKilledHuman(const void *damage);

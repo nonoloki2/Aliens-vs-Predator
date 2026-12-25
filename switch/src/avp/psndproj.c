@@ -1078,6 +1078,9 @@ static void LoadCustomSoundOverrides(void)
 		/* Predador falando depois de matar um humano, de vez em quando (PredatorKilledHuman) */
 		{ SID_CUSTOM_PRED_ANYTIME1,               "custom_sounds/pred_anytime1.wav" },
 		{ SID_CUSTOM_PRED_ANYTIME2,               "custom_sounds/pred_anytime2.wav" },
+		/* shotgun do marine (shotgun.c): tiro e bombeada */
+		{ SID_CUSTOM_SHOTGUN,                     "custom_sounds/shotgun_fire.wav" },
+		{ SID_CUSTOM_SHOTGUN_PUMP,                "custom_sounds/shotgun_pump.wav" },
 	};
 	int i;
 
