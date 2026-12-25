@@ -54,6 +54,9 @@ extern void avp_diag(const char *fmt, ...);
 extern int WeaponFidgetPlaying;
 
 static SHAPEHEADER *sg_body_shape, *sg_pump_shape, *sg_shell_shape;
+static int sg_shell_msl = -1;          /* posicao do cartucho na lista de formas do jogo */
+extern SHAPEHEADER **mainshapelist;
+extern int GetMSLPos(void);
 static int sg_ejetar_em = -1;          /* tempo (sequence_timer) da bombeada que solta o cartucho */
 static int sg_ejetou = 0;
 
@@ -168,6 +171,13 @@ void MarineShotgunInit(PLAYER_WEAPON_DATA *weaponPtr)
 		sg_shell_shape = sg_monta(sg_shell_pts, sizeof(sg_shell_pts)/sizeof(sg_shell_pts[0]),
 			sg_shell_quads, sizeof(sg_shell_quads)/sizeof(sg_shell_quads[0]), corpo->Shape);
 		avp_diag("shotgun: modelo montado (tex %d)", corpo->Shape->items[0][3] & ClrTxDefn);
+	}
+	/* o jogo pega a forma de um objeto pelo numero (ObShape) a cada quadro: o cartucho precisa
+	   estar na lista de formas. A lista e refeita a cada fase, entao confere sempre. */
+	if (sg_shell_shape && (sg_shell_msl < 0 || mainshapelist[sg_shell_msl] != sg_shell_shape)) {
+		sg_shell_msl = GetMSLPos();
+		mainshapelist[sg_shell_msl] = sg_shell_shape;
+		avp_diag("shotgun: cartucho na lista de formas (%d)", sg_shell_msl);
 	}
 	if (sg_body_shape) corpo->Shape = sg_body_shape;
 	if (sg_pump_shape) pump->Shape = sg_pump_shape;
@@ -381,7 +391,11 @@ static void sg_solta_cartucho(void)
 	pos.vy = corpo->World_Offset.vy + janela.vy;
 	pos.vz = corpo->World_Offset.vz + janela.vz;
 	c = MakePistolCasing(&pos, &corpo->SecMat);
-	if (c && sg_shell_shape) c->ObShapeData = sg_shell_shape;
+	if (c && sg_shell_msl >= 0 && mainshapelist[sg_shell_msl] == sg_shell_shape) {
+		c->ObShape = sg_shell_msl;
+		c->ObShapeData = sg_shell_shape;
+	}
+	avp_diag("shotgun: cartucho %s em %d,%d,%d", c ? "saiu" : "NAO criado", pos.vx, pos.vy, pos.vz);
 }
 
 void MarineShotgunRecoil(void *playerStatus, PLAYER_WEAPON_DATA *weaponPtr)
@@ -391,6 +405,7 @@ void MarineShotgunRecoil(void *playerStatus, PLAYER_WEAPON_DATA *weaponPtr)
 		PlayersWeaponHModelController.Looped = 0;
 		sg_ejetou = 0;
 		sg_ejetar_em = ONE_FIXED * 45 / 100;   /* a mao puxa o pump perto da metade da animacao */
+		avp_diag("shotgun: bombeada comecou");
 		return;
 	}
 	if (!sg_ejetou && PlayersWeaponHModelController.sequence_timer >= sg_ejetar_em) {
