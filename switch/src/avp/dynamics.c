@@ -6023,12 +6023,30 @@ int ParticleDynamics(PARTICLE *particlePtr, VECTORCH *obstacleNormalPtr, int *mo
 							{
 								#if defined(__SWITCH__)
 								/* [Claude 20/12/2026] chama do lanca-chamas do jogador (marcada em particle.c): dano dobrado */
-								if (particlePtr->ParticleID==PARTICLE_FLAME && particlePtr->Offset.vz==1 && dispPtr!=Player)
+								int sw_vida = sbPtr->SBDamageBlock.Health, sw_arm = sbPtr->SBDamageBlock.Armour;
+								int sw_do_jogador = (particlePtr->ParticleID==PARTICLE_FLAME && particlePtr->Offset.vz==1 && dispPtr!=Player);
+								if (sw_do_jogador)
 									CauseDamageToObject(sbPtr,&TemplateAmmo[AMMO_FLAMETHROWER].MaxDamage[AvP.Difficulty], ONE_FIXED/200,NULL);
 								else
 #endif
 								CauseDamageToObject(sbPtr,&TemplateAmmo[AMMO_FLAMETHROWER].MaxDamage[AvP.Difficulty], ONE_FIXED/400,NULL);
 								sbPtr->SBDamageBlock.IsOnFire = 1;
+#if defined(__SWITCH__)
+								/* [Claude 25/12/2026] diagnostico do lanca-chamas: no maximo 2 linhas por segundo */
+								if (sw_do_jogador) {
+									static int sw_ultimo = -100000;
+									extern void avp_diag(const char *fmt, ...);
+									extern int GlobalFrameCounter;
+									int agora = GlobalFrameCounter;
+									if (agora - sw_ultimo >= 15 || agora < sw_ultimo) {
+										sw_ultimo = agora;
+										avp_diag("chama: acertou tipo=%d vida %d->%d armadura %d->%d fogo=%d morto=%d",
+											(int)sbPtr->I_SBtype, sw_vida >> 16, sbPtr->SBDamageBlock.Health >> 16,
+											sw_arm >> 16, sbPtr->SBDamageBlock.Armour >> 16,
+											(int)sbPtr->SBDamageBlock.IsOnFire, sbPtr->SBDamageBlock.Health <= 0);
+									}
+								}
+#endif
 							}
 						}
 					}
