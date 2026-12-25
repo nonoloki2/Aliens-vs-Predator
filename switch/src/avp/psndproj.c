@@ -23,6 +23,9 @@
 
 #define PRED_PISTOL_PITCH_CHANGE 300
 
+/* [Claude 25/12/2026] 1 = os tres sons do lanca-chamas novo (custom_sounds/flame_*.wav) carregaram */
+static int SomLancaChamasCustom = 0;
+
 #define CDDA_TEST 			No
 #define CD_VOLUME_TEST 	No
 #define SOUND_TEST_3D 	No
@@ -290,7 +293,40 @@ void DoPlayerSounds(void)
 
    	case(WEAPON_FLAMETHROWER):
 		{
-			if(weaponPtr->CurrentState == WEAPONSTATE_FIRING_PRIMARY)			
+			/* [Claude 25/12/2026] Som do lanca-chamas de verdade trazido pelo usuario (custom_sounds/
+			   flame_start, flame_loop, flame_end): a repeticao so comeca quando o inicio (a chama
+			   acendendo) termina; no original os dois tocavam juntos e o jato tamparia o acender.
+			   So vale com os tres arquivos no cartao; senao fica o comportamento original. */
+			if (SomLancaChamasCustom)
+			{
+				static int startHandle = SOUND_NOACTIVEINDEX;
+				static int flameAcesa = 0;
+				static int flameTimer = 0;
+				extern int NormalFrameTime;
+				if (weaponPtr->CurrentState == WEAPONSTATE_FIRING_PRIMARY)
+				{
+					if (!flameAcesa) {
+						int len = GameSounds[SID_INCIN_START].length;
+						if (len <= 0) len = ONE_FIXED;
+						Sound_Play(SID_INCIN_START,"he",&startHandle);
+						flameAcesa = 1;
+						flameTimer = len - (ONE_FIXED/20);   /* emenda: 50 ms antes do fim do inicio */
+						playerNoise=1;
+					} else if (weaponHandle == SOUND_NOACTIVEINDEX) {
+						flameTimer -= NormalFrameTime;
+						if (flameTimer <= 0) Sound_Play(SID_INCIN_LOOP,"elh",&weaponHandle);
+					}
+				}
+				else if (flameAcesa)
+				{
+					if (startHandle != SOUND_NOACTIVEINDEX) Sound_Stop(startHandle);
+					if (weaponHandle != SOUND_NOACTIVEINDEX) Sound_Stop(weaponHandle);
+					Sound_Play(SID_INCIN_END,"h");
+					flameAcesa = 0;
+				}
+				break;
+			}
+			if(weaponPtr->CurrentState == WEAPONSTATE_FIRING_PRIMARY)
 			{
 	 			if(weaponHandle == SOUND_NOACTIVEINDEX) 
 				{
@@ -1081,7 +1117,12 @@ static void LoadCustomSoundOverrides(void)
 		/* shotgun do marine (shotgun.c): tiro e bombeada */
 		{ SID_CUSTOM_SHOTGUN,                     "custom_sounds/shotgun_fire.wav" },
 		{ SID_CUSTOM_SHOTGUN_PUMP,                "custom_sounds/shotgun_pump.wav" },
+		/* lanca-chamas de verdade (gravacao do usuario cortada em inicio / repeticao / fim) */
+		{ SID_INCIN_START,                        "custom_sounds/flame_start.wav" },
+		{ SID_INCIN_LOOP,                         "custom_sounds/flame_loop.wav" },
+		{ SID_INCIN_END,                          "custom_sounds/flame_end.wav" },
 	};
+	int flame_ok = 0;
 	int i;
 
 	for (i = 0; i < (int)(sizeof(overrides)/sizeof(overrides[0])); i++) {
@@ -1102,8 +1143,12 @@ static void LoadCustomSoundOverrides(void)
 			GameSounds[sid].pitch = PITCH_DEFAULTPLAT; /* o arquivo novo toca na altura gravada */
 			InitialiseBaseFrequency(sid);
 			avp_diag("som: sid=%d trocado por %s", (int)sid, overrides[i].file);
+			if (sid == SID_INCIN_START || sid == SID_INCIN_LOOP || sid == SID_INCIN_END) flame_ok++;
 		} else {
 			avp_diag("som: falha ao carregar %s (sid=%d fica mudo)", overrides[i].file, (int)sid);
 		}
 	}
+	/* os tres sons do lanca-chamas novo precisam estar juntos (senao fica o original) */
+	SomLancaChamasCustom = (flame_ok == 3);
+	avp_diag("som: lanca-chamas %s", SomLancaChamasCustom ? "novo (inicio, repeticao, fim)" : "original");
 }
