@@ -1,7 +1,7 @@
-/* [Claude 25/12/2026] Shotgun de bomba do marine, pedido do usuario.
+﻿/* [Claude 25/12/2026] Shotgun de bomba do marine, pedido do usuario.
  *
  * - Modelo 3D proprio (shotgun_model.h, gerado por sg_model.py) montado em cima da hierarquia
- *   "Grenade Launcher" do marwep: braços e animacao de bombear sao os do AvP. O corpo entra na
+ *   "Grenade Launcher" do marwep: braÃ§os e animacao de bombear sao os do AvP. O corpo entra na
  *   secao "pull", o pump na secao "barrelow" (desliza com a mao esquerda); o tambor some.
  * - Cada quad usa um remendo liso da textura do proprio lanca-granadas (greentx).
  * - Tiro: 8 bagos. Cada bicho conta UM tiro, por mais bagos que leve.
@@ -35,12 +35,15 @@
 #include "los.h"
 #include "hmodel.h"
 #include <string.h>
+#include <math.h>
 
 #include "shotgun_model.h"
 
-#define SG_BAGOS      8
+#define SG_BAGOS      9                 /* cartucho 00 de verdade: 9 bagos */
 #define SG_CERTEIRO   5                 /* bagos no mesmo Alien para ser tiro certeiro */
-#define SG_ABERTURA   (ONE_FIXED/22)    /* espalhamento de cada bago (~2,6 graus) */
+/* espalhamento: disco de 1,25 m de diametro a 10 m (pedido do usuario: 1 a 1,5 m no alvo).
+   raio do disco = tan(3,6 graus) = 0,063 (16.16) */
+#define SG_ABERTURA   4130
 
 extern HMODELCONTROLLER PlayersWeaponHModelController;
 extern VECTORCH GunMuzzleDirectionInWS;
@@ -62,7 +65,7 @@ static int sg_ejetou = 0;
 
 /* ---------------- montagem das formas ---------------- */
 
-static SHAPEHEADER *sg_monta(const int (*pts)[3], int npts, const short (*quads)[5], int nq, const SHAPEHEADER *modelo)
+static SHAPEHEADER *sg_monta(const int (*pts)[3], int npts, const short (*quads)[5], int nq, const SHAPEHEADER *modelo, int tex_mao)
 {
 	SHAPEHEADER *s = (SHAPEHEADER *)AllocateMem(sizeof(SHAPEHEADER));
 	int *p, *n, *vn, *items, i, k, tex, tipo, flags;
@@ -118,7 +121,9 @@ static SHAPEHEADER *sg_monta(const int (*pts)[3], int npts, const short (*quads)
 			int q = quads[i][k];
 			vn[q*3] += n[i*3] >> 2; vn[q*3+1] += n[i*3+1] >> 2; vn[q*3+2] += n[i*3+2] >> 2;
 		}
-		it[0] = tipo; it[1] = i * 3; it[2] = flags; it[3] = (i << 16) | tex;
+		it[0] = tipo; it[1] = i * 3; it[2] = flags;
+		/* remendos marcados "mao" (madeira do pump) usam a textura das maos (marine3) */
+		it[3] = (i << 16) | ((sg_patch[quads[i][4]].mao && tex_mao >= 0) ? tex_mao : tex);
 		for (k = 0; k < 4; k++) it[4+k] = quads[i][k];
 		it[8] = -1;
 		s->items[i] = it;
@@ -171,6 +176,8 @@ void MarineShotgunInit(PLAYER_WEAPON_DATA *weaponPtr)
 {
 	SECTION_DATA *corpo = GetThisSectionData(PlayersWeaponHModelController.section_data, "pull");
 	SECTION_DATA *pump = GetThisSectionData(PlayersWeaponHModelController.section_data, "barrelow");
+	SECTION_DATA *palma = GetThisSectionData(PlayersWeaponHModelController.section_data, "gpump palm");
+	int tex_mao = (palma && palma->Shape && palma->Shape->numitems) ? (palma->Shape->items[0][3] & ClrTxDefn) : -1;
 
 	if (!corpo || !pump || !corpo->Shape) {
 		avp_diag("shotgun: secoes do lanca-granadas nao encontradas");
@@ -178,12 +185,12 @@ void MarineShotgunInit(PLAYER_WEAPON_DATA *weaponPtr)
 	}
 	if (!sg_body_shape) {
 		sg_body_shape = sg_monta(sg_body_pts, sizeof(sg_body_pts)/sizeof(sg_body_pts[0]),
-			sg_body_quads, sizeof(sg_body_quads)/sizeof(sg_body_quads[0]), corpo->Shape);
+			sg_body_quads, sizeof(sg_body_quads)/sizeof(sg_body_quads[0]), corpo->Shape, tex_mao);
 		sg_pump_shape = sg_monta(sg_pump_pts, sizeof(sg_pump_pts)/sizeof(sg_pump_pts[0]),
-			sg_pump_quads, sizeof(sg_pump_quads)/sizeof(sg_pump_quads[0]), corpo->Shape);
+			sg_pump_quads, sizeof(sg_pump_quads)/sizeof(sg_pump_quads[0]), corpo->Shape, tex_mao);
 		sg_shell_shape = sg_monta(sg_shell_pts, sizeof(sg_shell_pts)/sizeof(sg_shell_pts[0]),
-			sg_shell_quads, sizeof(sg_shell_quads)/sizeof(sg_shell_quads[0]), corpo->Shape);
-		avp_diag("shotgun: modelo montado (tex %d)", corpo->Shape->items[0][3] & ClrTxDefn);
+			sg_shell_quads, sizeof(sg_shell_quads)/sizeof(sg_shell_quads[0]), corpo->Shape, tex_mao);
+		avp_diag("shotgun: modelo montado (tex %d, madeira tex %d)", corpo->Shape->items[0][3] & ClrTxDefn, tex_mao);
 	}
 	/* o jogo pega a forma de um objeto pelo numero (ObShape) a cada quadro: o cartucho precisa
 	   estar na lista de formas. A lista e refeita a cada fase, entao confere sempre. */
@@ -360,10 +367,24 @@ int FireMarineShotgun(PLAYER_WEAPON_DATA *weaponPtr)
 	for (i = 0; i < SG_BAGOS; i++) {
 		VECTORCH dir = GunMuzzleDirectionInWS;
 		STRATEGYBLOCK *sb;
-		if (i) {
-			dir.vx += MUL_FIXED((FastRandom() & 65535) - 32768, SG_ABERTURA) * 2;
-			dir.vy += MUL_FIXED((FastRandom() & 65535) - 32768, SG_ABERTURA) * 2;
-			dir.vz += MUL_FIXED((FastRandom() & 65535) - 32768, SG_ABERTURA) * 2;
+		{
+			/* todos os bagos espalham: ponto sorteado num disco em volta da mira,
+			   nos eixos perpendiculares a direcao do tiro */
+			double fx = dir.vx / 65536.0, fy = dir.vy / 65536.0, fz = dir.vz / 65536.0;
+			double ax = 0, ay = 1, az = 0, rx, ry, rz, ux, uy, uz, l, dx, dy, ab = SG_ABERTURA / 65536.0;
+			if (fabs(fy) > 0.9) { ax = 1; ay = 0; }
+			rx = ay*fz - az*fy; ry = az*fx - ax*fz; rz = ax*fy - ay*fx;
+			l = sqrt(rx*rx + ry*ry + rz*rz); if (l <= 0) l = 1;
+			rx /= l; ry /= l; rz /= l;
+			ux = fy*rz - fz*ry; uy = fz*rx - fx*rz; uz = fx*ry - fy*rx;
+			do {
+				dx = (FastRandom() & 65535) / 32768.0 - 1.0;
+				dy = (FastRandom() & 65535) / 32768.0 - 1.0;
+			} while (dx*dx + dy*dy > 1.0);
+			dx *= ab; dy *= ab;
+			dir.vx = (int)((fx + dx*rx + dy*ux) * 65536.0);
+			dir.vy = (int)((fy + dx*ry + dy*uy) * 65536.0);
+			dir.vz = (int)((fz + dx*rz + dy*uz) * 65536.0);
 			Normalise(&dir);
 		}
 		FindPolygonInLineOfSight(&dir, &origem, 0, Player);
@@ -377,6 +398,7 @@ int FireMarineShotgun(PLAYER_WEAPON_DATA *weaponPtr)
 				nalvos++;
 			}
 			alvos[j].bagos++;
+			MakeBloodExplosion(&LOS_Point, 20, &LOS_Point, 12, PARTICLE_ALIEN_BLOOD);   /* acido em cada bago */
 			if (sg_nome_tem(LOS_HModel_Section, "head")) alvos[j].bagos_cabeca++;
 		} else {
 			/* parede, rainha, marine, predador...: dano normal de um bago */
