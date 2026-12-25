@@ -5529,6 +5529,8 @@ void MarineIsDamaged(STRATEGYBLOCK *sbPtr, DAMAGE_PROFILE *damage, int multiple,
 		if (AvP.PlayerType!=I_Marine) {
 			CurrentGameStats_CreatureKilled(sbPtr,Section);
 		}
+		/* [Claude 25/12/2026] o Predador do jogador as vezes fala ao matar um humano */
+		if (!marineStatusPointer->Android) PredatorKilledHuman(damage);
 		KillMarine(sbPtr,damage,multiple,wounds,Section,incoming);
 	} else {
 		/* If not dead, play a hit delta. */

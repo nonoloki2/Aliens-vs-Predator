@@ -1262,6 +1262,9 @@ static void DoAlienDeathScream(STRATEGYBLOCK *sbPtr) {
 
 	soundIndex=SID_NOSOUND;
 
+	/* [Claude 25/12/2026] O grito trazido pelo usuario ja tocou em DoAlienDeathSound. */
+	if (GameSounds[SID_CUSTOM_ALIEN_DEATH].loaded) return;
+
 	/* This one is for ALIEN DEATH SCREAM. */
 
 	soundIndex=SID_NOSOUND;
@@ -1296,6 +1299,16 @@ static void DoAlienDeathSound(STRATEGYBLOCK *sbPtr) {
 	/* This one is for ALIEN DEATH SOUND. */
 
 	soundIndex=SID_NOSOUND;
+
+	/* [Claude 25/12/2026] Grito de morte trazido pelo usuario (custom_sounds/alien_death.wav),
+	   toca em toda morte de Alien no lugar do som original. Sem o arquivo, fica o original. */
+	if (GameSounds[SID_CUSTOM_ALIEN_DEATH].loaded) {
+		if (alienStatusPointer->soundHandle2!=SOUND_NOACTIVEINDEX) {
+			Sound_Stop(alienStatusPointer->soundHandle2);
+		}
+		Sound_Play(SID_CUSTOM_ALIEN_DEATH,"de",&sbPtr->DynPtr->Position,&alienStatusPointer->soundHandle2);
+		return;
+	}
 
 	PlayAlienSound((int)alienStatusPointer->Type,ASC_Death,0,
 		NULL,&sbPtr->DynPtr->Position);

@@ -357,6 +357,16 @@ typedef enum soundindex
 	SID_NOSOUND	 /* SPECIAL: used to specify a null sound */ 		
 }SOUNDINDEX;
 
+/* [Claude 25/12/2026] Slots livres usados pelos sons do cartao (custom_sounds/), pedido do usuario.
+   Sem o arquivo o slot fica vazio e o jogo usa o som original. */
+#define SID_CUSTOM_ALIEN_DEATH    SID_UNUSED_236
+#define SID_CUSTOM_PRED_ANYTIME1  SID_UNUSED_237
+#define SID_CUSTOM_PRED_ANYTIME2  SID_UNUSED_238
+#define SID_CUSTOM_SHOTGUN        SID_UNUSED_239
+
+/* recebe o DAMAGE_PROFILE* da morte (void* porque o tipo e anonimo em equipmnt.h) */
+extern void PredatorKilledHuman(const void *damage);
+
 /* Patrick 5/6/97 -------------------------------------------------------------
   Project level sound function prototypes
   ----------------------------------------------------------------------------*/

@@ -1027,6 +1027,44 @@ void LoadSounds(char *soundDirectory)
 /* [Claude 21/12/2026] Sons do filme (Predator 1987) no lugar dos originais, pedido do usuario.
    Os .wav ficam no cartao, em <pasta do jogo>/custom_sounds/ (PCM 8 ou 16 bits, mono ou estereo).
    Se o arquivo nao existir, o som original do common.ffl continua valendo. */
+/* [Claude 25/12/2026] Pedido do usuario: o Predador (jogador) as vezes fala depois de matar um humano.
+   Chance de 1 em 3, nunca por cima da fala anterior e no maximo uma a cada 6 segundos. */
+#define PRED_FALA_CHANCE   21845   /* de 65535: 1 em 3 */
+#define PRED_FALA_INTERVALO 6 /* segundos */
+void PredatorKilledHuman(const void *damage_ptr)
+{
+	const DAMAGE_PROFILE *damage = (const DAMAGE_PROFILE *)damage_ptr;
+	static int handle = SOUND_NOACTIVEINDEX;
+	static int ultima = -1000;
+	extern void avp_diag(const char *fmt, ...);
+	SOUNDINDEX sid;
+	int agora;
+
+	if (AvP.PlayerType != I_Predator || !damage) return;
+	switch (damage->Id) {
+		case AMMO_PRED_WRISTBLADE: case AMMO_HEAVY_PRED_WRISTBLADE: case AMMO_PRED_PISTOL:
+		case AMMO_PRED_RIFLE: case AMMO_PRED_ENERGY_BOLT: case AMMO_PRED_DISC: case AMMO_PRED_DISC_PM:
+		case AMMO_PRED_STAFF: case AMMO_PREDPISTOL_STRIKE: case AMMO_PLASMACASTER_PCKILL:
+		case AMMO_PRED_TROPHY_KILLSECTION: case AMMO_FLECHETTE_POSTMAX:
+			break;
+		default:
+			return; /* morte que nao foi o Predador do jogador */
+	}
+	if (!GameSounds[SID_CUSTOM_PRED_ANYTIME1].loaded && !GameSounds[SID_CUSTOM_PRED_ANYTIME2].loaded) return;
+	if (handle != SOUND_NOACTIVEINDEX) return;
+	agora = (int)(AvP.ElapsedHours*3600 + AvP.ElapsedMinutes*60 + AvP.ElapsedSeconds);
+	if (agora < ultima) ultima = -1000; /* relogio zerou (fase nova) */
+	if (agora - ultima < PRED_FALA_INTERVALO) return;
+	if ((FastRandom() & 65535) >= PRED_FALA_CHANCE) return;
+
+	sid = SID_CUSTOM_PRED_ANYTIME1;
+	if (!GameSounds[sid].loaded || (GameSounds[SID_CUSTOM_PRED_ANYTIME2].loaded && (FastRandom() & 1)))
+		sid = SID_CUSTOM_PRED_ANYTIME2;
+	Sound_Play(sid, "he", &handle);
+	ultima = agora;
+	avp_diag("predador: falou apos matar humano (sid=%d)", (int)sid);
+}
+
 static void LoadCustomSoundOverrides(void)
 {
 	extern void avp_diag(const char *fmt, ...);
@@ -1035,6 +1073,11 @@ static void LoadCustomSoundOverrides(void)
 		{ SID_PRED_LAUNCHER,                      "custom_sounds/pred_shouldercannon.wav" },
 		/* triangulos vermelhos da mira indo para o alvo */
 		{ SID_PREDATOR_PLASMACASTER_REDTRIANGLES, "custom_sounds/pred_mira.wav" },
+		/* [Claude 25/12/2026] grito de morte dos Aliens (bh_alien.c) */
+		{ SID_CUSTOM_ALIEN_DEATH,                 "custom_sounds/alien_death.wav" },
+		/* Predador falando depois de matar um humano, de vez em quando (PredatorKilledHuman) */
+		{ SID_CUSTOM_PRED_ANYTIME1,               "custom_sounds/pred_anytime1.wav" },
+		{ SID_CUSTOM_PRED_ANYTIME2,               "custom_sounds/pred_anytime2.wav" },
 	};
 	int i;
 
