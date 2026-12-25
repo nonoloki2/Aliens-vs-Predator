@@ -333,8 +333,8 @@ static void sg_atinge_alien(SG_ALVO *a, VECTORCH *dir)
 		MakeBloodExplosion(&a->ponto, 30, &a->ponto, 25, PARTICLE_ALIEN_BLOOD);
 		return;
 	}
-	if (a->bagos < SG_CERTEIRO) sg_estrago(a);
-	/* morte pelo caminho normal do jogo (som, animacao de morte, estatisticas) */
+	/* morte pelo caminho normal do jogo (grito, animacao de morte, estatisticas).
+	   Primeiro morre (o grito sai aqui), depois o estrago: o grito vem antes da explosao. */
 	a->sb->SBDamageBlock.Health = 1;
 	a->sb->SBDamageBlock.Armour = 0;
 	HandleWeaponImpact(&a->ponto, a->sb, AMMO_SHOTGUN, dir, ONE_FIXED, a->secao);
@@ -342,6 +342,7 @@ static void sg_atinge_alien(SG_ALVO *a, VECTORCH *dir)
 		a->sb->SBDamageBlock.Health = 0;
 		CauseDamageToObject(a->sb, &dano, ONE_FIXED, NULL);
 	}
+	if (a->bagos < SG_CERTEIRO && a->sb->SBdataptr) sg_estrago(a);
 }
 
 static void sg_atinge_facehugger(SG_ALVO *a, VECTORCH *dir)
