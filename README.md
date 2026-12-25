@@ -123,7 +123,7 @@ Está em desenvolvimento o **modo cooperativo na campanha**: as fases do modo hi
 
 - **Fim do crash de fim de fase de quase 30 anos:** desde o Windows 98, e até na versão Classic 2000 da Steam, o jogo às vezes fechava sozinho ao terminar uma fase. A causa: cada som tocando guarda um ponteiro para o objeto que o tocou, e o código original só parava os sons *depois* de liberar esses objetos. Ao parar, o som escrevia em memória já liberada e corrompia o heap. Agora todos os sons param antes de qualquer objeto ser liberado.
 - **Letras legíveis:** o menu de pausa, o sumário da missão, as mensagens de status do topo da tela (arma pega, objetivo cumprido, porta destravada) e o resumo da fase na tela de carregamento foram ampliados para leitura no portátil e na TV.
-- **Música no portátil:** nos alto-falantes do console a música das fases toca a 50% para não estourar. Na TV fica em 100%, e a troca é automática ao encaixar ou tirar do dock.
+- **Volume da música das fases:** a música vem mais baixa para não abafar o tiroteio, a 70% na TV e a 35% nos alto-falantes do portátil. A troca é automática ao encaixar ou tirar do dock.
 - **Bugs de 64 bits corrigidos:**
   - campos de 4 bytes dos arquivos de fase eram lidos como 8, o que quebrava sons e luzes;
   - ponteiros de vídeo eram truncados;
