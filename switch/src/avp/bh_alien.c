@@ -1282,6 +1282,9 @@ static void DoAlienDeathScream(STRATEGYBLOCK *sbPtr) {
 
 }
 
+/* [Claude 25/12/2026] 1 = o grito desta morte ja tocou (shotgun.c grita antes do estrago) */
+int AlienGritoJaTocou = 0;
+
 static void DoAlienDeathSound(STRATEGYBLOCK *sbPtr) {
 
 	DYNAMICSBLOCK *dynPtr;
@@ -1303,6 +1306,10 @@ static void DoAlienDeathSound(STRATEGYBLOCK *sbPtr) {
 	/* [Claude 25/12/2026] Grito de morte trazido pelo usuario (custom_sounds/alien_death.wav),
 	   toca em toda morte de Alien no lugar do som original. Sem o arquivo, fica o original. */
 	if (GameSounds[SID_CUSTOM_ALIEN_DEATH].loaded) {
+		if (AlienGritoJaTocou) {   /* a shotgun ja gritou antes do estrago */
+			AlienGritoJaTocou = 0;
+			return;
+		}
 		/* Toca SOLTO (sem ficar preso ao Alien): quando o tiro faz ele explodir, o jogo apaga o
 		   Alien na hora e corta os sons presos a ele, e o grito sumia junto. Prioridade maxima. */
 		if (alienStatusPointer->soundHandle2!=SOUND_NOACTIVEINDEX) {

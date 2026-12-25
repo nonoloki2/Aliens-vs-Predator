@@ -333,8 +333,16 @@ static void sg_atinge_alien(SG_ALVO *a, VECTORCH *dir)
 		MakeBloodExplosion(&a->ponto, 30, &a->ponto, 25, PARTICLE_ALIEN_BLOOD);
 		return;
 	}
-	/* morte pelo caminho normal do jogo (grito, animacao de morte, estatisticas).
-	   Primeiro morre (o grito sai aqui), depois o estrago: o grito vem antes da explosao. */
+	/* Ordem: grito, estrago, morte. O estrago TEM que vir antes da morte: ao morrer o Alien vira
+	   cadaver e os dados dele (SBdataptr) mudam; mexer depois travava o jogo. O grito sai aqui
+	   mesmo, antes do estrago, e a morte nao grita de novo (AlienGritoJaTocou). */
+	if (GameSounds[SID_CUSTOM_ALIEN_DEATH].loaded && a->sb->DynPtr) {
+		extern int AlienGritoJaTocou;
+		Sound_Play(SID_CUSTOM_ALIEN_DEATH, "dh", &a->sb->DynPtr->Position);
+		AlienGritoJaTocou = 1;
+	}
+	if (a->bagos < SG_CERTEIRO) sg_estrago(a);
+	/* morte pelo caminho normal do jogo (animacao de morte, estatisticas) */
 	a->sb->SBDamageBlock.Health = 1;
 	a->sb->SBDamageBlock.Armour = 0;
 	HandleWeaponImpact(&a->ponto, a->sb, AMMO_SHOTGUN, dir, ONE_FIXED, a->secao);
@@ -342,7 +350,10 @@ static void sg_atinge_alien(SG_ALVO *a, VECTORCH *dir)
 		a->sb->SBDamageBlock.Health = 0;
 		CauseDamageToObject(a->sb, &dano, ONE_FIXED, NULL);
 	}
-	if (a->bagos < SG_CERTEIRO && a->sb->SBdataptr) sg_estrago(a);
+	{
+		extern int AlienGritoJaTocou;
+		AlienGritoJaTocou = 0;   /* se a morte nao passou pelo grito, nao fica sobrando */
+	}
 }
 
 static void sg_atinge_facehugger(SG_ALVO *a, VECTORCH *dir)
