@@ -162,7 +162,8 @@ static void sg_esconde_resto(SECTION_DATA *sd, SECTION_DATA *corpo, SECTION_DATA
 	if (!sd) return;
 	if (sd != corpo && sd != pump && sd->Shape
 		&& !sg_nome_tem(sd, "palm") && !sg_nome_tem(sd, "fing") && !sg_nome_tem(sd, "thumb")
-		&& !sg_nome_tem(sd, "arm") && !sg_nome_tem(sd, "flash") && !sg_nome_tem(sd, "camera")) {
+		&& !sg_nome_tem(sd, "arm") && !sg_nome_tem(sd, "flash") && !sg_nome_tem(sd, "camera")
+		&& !sg_nome_tem(sd, "trig") && !sg_nome_tem(sd, "pump")) {   /* gtrig..., gpump...: pecas das maos */
 		sd->flags |= section_data_notreal;
 		avp_diag("shotgun: peca do lanca-granadas escondida: %s (%d pontos)",
 			(sd->sempai && sd->sempai->Section_Name) ? sd->sempai->Section_Name : "?", sd->Shape->numpoints);
