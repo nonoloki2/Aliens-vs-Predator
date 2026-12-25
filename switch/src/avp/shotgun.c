@@ -147,10 +147,23 @@ static SHAPEHEADER *sg_monta(const int (*pts)[3], int npts, const short (*quads)
 	return s;
 }
 
-static void sg_esconde(const char *nome)
+static int sg_nome_tem(SECTION_DATA *sd, const char *pedaco);
+
+/* Esconde TODA peca do lanca-granadas: so ficam bracos, maos, dedos, o clarao e as duas pecas
+   que viraram shotgun (corpo e pump). Pedido do usuario: nada do lanca-granadas visivel. */
+static void sg_esconde_resto(SECTION_DATA *sd, SECTION_DATA *corpo, SECTION_DATA *pump)
 {
-	SECTION_DATA *sd = GetThisSectionData(PlayersWeaponHModelController.section_data, (char *)nome);
-	if (sd) sd->flags |= section_data_notreal;
+	SECTION_DATA *c;
+	if (!sd) return;
+	if (sd != corpo && sd != pump && sd->Shape
+		&& !sg_nome_tem(sd, "palm") && !sg_nome_tem(sd, "fing") && !sg_nome_tem(sd, "thumb")
+		&& !sg_nome_tem(sd, "arm") && !sg_nome_tem(sd, "flash") && !sg_nome_tem(sd, "camera")) {
+		sd->flags |= section_data_notreal;
+		avp_diag("shotgun: peca do lanca-granadas escondida: %s (%d pontos)",
+			(sd->sempai && sd->sempai->Section_Name) ? sd->sempai->Section_Name : "?", sd->Shape->numpoints);
+	}
+	for (c = sd->First_Child; c; c = c->Next_Sibling)
+		sg_esconde_resto(c, corpo, pump);
 }
 
 /* chamada pelo jogo depois de montar a hierarquia do HUD (WeaponInitFunction) */
@@ -181,7 +194,7 @@ void MarineShotgunInit(PLAYER_WEAPON_DATA *weaponPtr)
 	}
 	if (sg_body_shape) corpo->Shape = sg_body_shape;
 	if (sg_pump_shape) pump->Shape = sg_pump_shape;
-	sg_esconde("barr");   /* tambor e granadas do lanca-granadas */
+	sg_esconde_resto(PlayersWeaponHModelController.section_data, corpo, pump);
 	WeaponFidgetPlaying = 0;
 }
 
