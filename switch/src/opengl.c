@@ -2819,6 +2819,47 @@ void D3D_RenderHUDNumber_Centred(unsigned int number,int x,int y,int colour)
 	} while (--noOfDigits);
 }
 
+/* [Claude 25/12/2026] Versao com escala (16.16) da fonte do HUD, para as mensagens de status do
+   topo (arma pega, objetivo, porta destravada), que ficavam minusculas na resolucao do Switch.
+   Mesmas letras, quads maiores; o avanco de cada letra bate com IndexedFont_HUD::GetWidth. */
+void D3D_RenderHUDString_Scaled(char *stringPtr,int x,int y,int colour,int scale)
+{
+	struct VertexTag quadVertices[4];
+	int um = MUL_FIXED(scale,1);
+
+	if (stringPtr == NULL) return;
+
+	quadVertices[0].Y = y - um;
+	quadVertices[1].Y = y - um;
+	quadVertices[2].Y = y + MUL_FIXED(scale,HUD_FONT_HEIGHT + 1);
+	quadVertices[3].Y = y + MUL_FIXED(scale,HUD_FONT_HEIGHT + 1);
+
+	CheckFilteringModeIsCorrect(FILTERING_BILINEAR_OFF);
+	while( *stringPtr )
+	{
+		char c = *stringPtr++;
+		int topLeftU = 1+((c-32)&15)*16;
+		int topLeftV = 1+((c-32)>>4)*16;
+
+		quadVertices[0].U = topLeftU - 1;
+		quadVertices[0].V = topLeftV - 1;
+		quadVertices[1].U = topLeftU + HUD_FONT_WIDTH + 1;
+		quadVertices[1].V = topLeftV - 1;
+		quadVertices[2].U = topLeftU + HUD_FONT_WIDTH + 1;
+		quadVertices[2].V = topLeftV + HUD_FONT_HEIGHT + 1;
+		quadVertices[3].U = topLeftU - 1;
+		quadVertices[3].V = topLeftV + HUD_FONT_HEIGHT + 1;
+
+		quadVertices[0].X = x - um;
+		quadVertices[3].X = x - um;
+		quadVertices[1].X = x + MUL_FIXED(scale,HUD_FONT_WIDTH + 1);
+		quadVertices[2].X = x + MUL_FIXED(scale,HUD_FONT_WIDTH + 1);
+
+		D3D_HUDQuad_Output(AAFontImageNumber, quadVertices, colour);
+		x += MUL_FIXED(scale,AAFontWidths[(unsigned char)c]);
+	}
+}
+
 void D3D_RenderHUDString(char *stringPtr,int x,int y,int colour)
 {
 	struct VertexTag quadVertices[4];

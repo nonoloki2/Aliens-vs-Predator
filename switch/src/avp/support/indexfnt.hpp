@@ -170,6 +170,22 @@
 	   KJL 17:20:10 15/04/98 - May God have mercy on my soul
 	   fixed space HUD font
 	*/
+	/* [Claude 25/12/2026] Mensagens de status do topo (arma pega, objetivo, porta destravada)
+	   eram desenhadas sem escala: na resolucao do Switch ficavam minusculas. Pedido do usuario.
+	   Escala = a do HUD (largura/640), no minimo 2x. Largura, altura de linha e desenho usam a
+	   mesma escala, entao o gadget monta o layout ja com as letras grandes (nada encavala). */
+	extern "C" int HUDScaleFactor;
+	static inline int HUDMsgScale(void)
+	{
+		int s = HUDScaleFactor;
+		if (s < 2 * 65536) s = 2 * 65536;
+		return s;
+	}
+	static inline int HUDMsgScaled(int v)
+	{
+		return (int)(((long long)v * HUDMsgScale()) >> 16);
+	}
+
 	class IndexedFont_HUD : public IndexedFont
 	{
 	public:
@@ -210,7 +226,7 @@
 
 		inline int GetMaxWidth(void) const
 		{
-			return HUD_FONT_WIDTH;
+			return HUDMsgScaled(HUD_FONT_WIDTH);
 		}
 
 		inline int GetWidth
@@ -218,13 +234,13 @@
 			ProjChar ProjCh
 		) const
 		{
-			return AAFontWidths[(unsigned char)ProjCh];
+			return HUDMsgScaled(AAFontWidths[(unsigned char)ProjCh]);
 		}
-		
+
 		inline int GetHeight(void) const
 		{
-			// +2 for line spacing 
-			return HUD_FONT_HEIGHT+2;
+			// +2 for line spacing
+			return HUDMsgScaled(HUD_FONT_HEIGHT+2);
 		}
 
 		r2size CalcSize

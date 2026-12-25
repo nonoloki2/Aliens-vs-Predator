@@ -182,20 +182,11 @@ int Fast2dMagnitude(int dx, int dy);
 /*KJL****************************************************************************************
 *                                     F U N C T I O N S	                                    *
 ****************************************************************************************KJL*/
-/* [Claude 25/12/2026] Mensagens de status do topo (arma pega, objetivo, porta destravada) em
-   letras legiveis, pedido do usuario. Mesma tecnica do sumario da fase: tela virtual de 360 linhas
-   (2x em 720p, 3x em 1080p); posicoes, espacamento e letras crescem juntos, sem encavalar. */
+/* [Claude 25/12/2026] A tela virtual aqui fez as mensagens do topo SUMIREM (o gadget guarda o
+   tamanho real da tela). As letras grandes agora vem da propria fonte (HUDMsgScale, indexfnt.hpp). */
 static void GADGET_Render_Legivel(void)
 {
-#if defined(__SWITCH__)
-	extern int AvP_VirtualScreen_Begin(int virtualHeight);
-	extern void AvP_VirtualScreen_End(void);
-	int ativa = AvP_VirtualScreen_Begin(360);
 	GADGET_Render();
-	if (ativa) AvP_VirtualScreen_End();
-#else
-	GADGET_Render();
-#endif
 }
 
 void InitHUD(void)

@@ -29,6 +29,11 @@ extern int FadingGameInAfterLoading;
 extern void InGameFlipBuffers();
 
 extern void RenderStringCentred(char *stringPtr, int centreX, int y, int colour);
+#if defined(__SWITCH__)
+/* [Claude 25/12/2026] tela virtual (opengl.c) para o resumo da fase legivel */
+extern "C" int AvP_VirtualScreen_Begin(int virtualHeight);
+extern "C" void AvP_VirtualScreen_End(void);
+#endif
 
 extern void BltImage(RECT *dest, DDSurface *image, RECT *src);
 extern int CreateOGLTexture(D3DTexture *, unsigned char *);
@@ -64,11 +69,20 @@ static void Draw_Progress_Bar(void) {
 
 	FlushD3DZBuffer();
 
+#if defined(__SWITCH__)
+	/* [Claude 25/12/2026] resumo da fase na tela de carregamento com letras grandes, pedido do
+	   usuario: mesma tela virtual do sumario do fim da fase (360 linhas = 2x em 720p, 3x em 1080p).
+	   Aqui funciona porque o texto e posicionado pela tela no momento do desenho. */
+	int telaVirtual = AvP_VirtualScreen_Begin(360);
+#endif
 	RenderBriefingText(ScreenDescriptorBlock.SDB_Height/2, ONE_FIXED);
 
 	if (LoadingInProgress == 0) {
 		RenderStringCentred(GetTextString(TEXTSTRING_INGAME_PRESSANYKEYTOCONTINUE), ScreenDescriptorBlock.SDB_Width/2, (ScreenDescriptorBlock.SDB_Height*23)/24-9, 0xffffffff);
 	}
+#if defined(__SWITCH__)
+	if (telaVirtual) AvP_VirtualScreen_End();
+#endif
 
 	ThisFramesRenderingHasFinished();
 

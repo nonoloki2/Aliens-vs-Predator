@@ -32,6 +32,8 @@ extern "C"
 extern "C" {
 extern void D3D_RenderHUDString(char *stringPtr,int x,int y,int colour);
 extern void D3D_RenderHUDString_Clipped(char *stringPtr,int x,int y,int colour);
+/* [Claude 25/12/2026] fonte do HUD com escala, para as mensagens do topo (d3d_render.cpp) */
+extern void D3D_RenderHUDString_Scaled(char *stringPtr,int x,int y,int colour,int scale);
 };
 
 /* Imported data ***************************************************/
@@ -1116,10 +1118,16 @@ void IndexedFont_HUD :: RenderString_Clipped
 ) const
 {
 	/* KJL 16:16:26 16/04/98 - if you're completely off-screen, go away */
-	if (R2Pos_Cursor . y<=-HUD_FONT_HEIGHT) return;
+	if (R2Pos_Cursor . y<=-GetHeight()) return;
 
 	{
 		ProjChar* pProjChar_I = SCStr . pProjCh();
+
+		/* [Claude 25/12/2026] mensagens do topo em tamanho legivel (ver HUDMsgScale em indexfnt.hpp) */
+		{
+			D3D_RenderHUDString_Scaled(pProjChar_I,R2Pos_Cursor.x,R2Pos_Cursor.y,(255<<24)+(192<<16)+(192<<8)+(192),HUDMsgScale());
+			return;
+		}
 
 		if (R2Pos_Cursor . y<=0)
 		{
