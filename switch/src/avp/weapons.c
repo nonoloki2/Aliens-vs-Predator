@@ -6421,6 +6421,16 @@ int PlayerFireFlameThrower(PLAYER_WEAPON_DATA *weaponPtr) {
 #if defined(__SWITCH__)
 	/* [Claude 20/12/2026] chamas do jogador: alcance de 12 m e dano dobrado (bh_weap.c, dynamics.c) */
 	Switch_ChamaDoJogador=1;
+	/* [Claude 25/12/2026] Alvo colado (menos de 2,5 m): as chamas rapidas do alcance de 12 m nascem
+	   e no primeiro quadro ja passam do alvo, sem colidir; o Alien nao pegava fogo. Aqui o fogo pega
+	   direto no alvo da mira, no mesmo ritmo de dano das chamas do jogador (~120 chamas/s x 1/200). */
+	if (PlayersTarget.DispPtr && PlayersTarget.Distance < 2500
+		&& PlayersTarget.DispPtr != Player && PlayersTarget.DispPtr->ObStrategyBlock) {
+		STRATEGYBLOCK *alvo = PlayersTarget.DispPtr->ObStrategyBlock;
+		CauseDamageToObject(alvo, &TemplateAmmo[AMMO_FLAMETHROWER].MaxDamage[AvP.Difficulty],
+			MUL_FIXED(NormalFrameTime, (ONE_FIXED*6)/10), NULL);
+		alvo->SBDamageBlock.IsOnFire = 1;
+	}
 #endif
 	if ((PWMFSDP)&&(PlayersTarget.Distance>2500)) {	//Was 1700
 		VECTORCH null_vec={0,0,0};
