@@ -182,7 +182,23 @@ int Fast2dMagnitude(int dx, int dy);
 /*KJL****************************************************************************************
 *                                     F U N C T I O N S	                                    *
 ****************************************************************************************KJL*/
-void InitHUD(void)						 
+/* [Claude 25/12/2026] Mensagens de status do topo (arma pega, objetivo, porta destravada) em
+   letras legiveis, pedido do usuario. Mesma tecnica do sumario da fase: tela virtual de 360 linhas
+   (2x em 720p, 3x em 1080p); posicoes, espacamento e letras crescem juntos, sem encavalar. */
+static void GADGET_Render_Legivel(void)
+{
+#if defined(__SWITCH__)
+	extern int AvP_VirtualScreen_Begin(int virtualHeight);
+	extern void AvP_VirtualScreen_End(void);
+	int ativa = AvP_VirtualScreen_Begin(360);
+	GADGET_Render();
+	if (ativa) AvP_VirtualScreen_End();
+#else
+	GADGET_Render();
+#endif
+}
+
+void InitHUD(void)
 {
 	switch(AvP.PlayerType)
 	{
@@ -331,7 +347,7 @@ void MaintainHUD(void)
 		}
 		CheckWireFrameMode(0);
 		#if 1||!PREDATOR_DEMO
-		GADGET_Render();
+		GADGET_Render_Legivel();
 		#endif
 		return;
 	}
@@ -465,7 +481,7 @@ void MaintainHUD(void)
 		HeadUpDisplayZOffset = 0;
 
 		#if 1||!PREDATOR_DEMO
-		GADGET_Render();
+		GADGET_Render_Legivel();
 		#endif
 		
 		switch(AvP.PlayerType)

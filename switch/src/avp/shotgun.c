@@ -44,6 +44,7 @@
 /* espalhamento: disco de 1,25 m de diametro a 10 m (pedido do usuario: 1 a 1,5 m no alvo).
    raio do disco = tan(3,6 graus) = 0,063 (16.16) */
 #define SG_ABERTURA   4130
+#define SG_HORIZONTAL 1.6               /* a abertura horizontal e 1,6x a vertical */
 
 extern HMODELCONTROLLER PlayersWeaponHModelController;
 extern VECTORCH GunMuzzleDirectionInWS;
@@ -394,7 +395,9 @@ int FireMarineShotgun(PLAYER_WEAPON_DATA *weaponPtr)
 				dx = (FastRandom() & 65535) / 32768.0 - 1.0;
 				dy = (FastRandom() & 65535) / 32768.0 - 1.0;
 			} while (dx*dx + dy*dy > 1.0);
-			dx *= ab; dy *= ab;
+			/* [25/12] usuario: abrir mais na horizontal (errou um Alien que estava no alcance).
+			   Horizontal 1,6x: elipse de 2 m de largura por 1,25 m de altura a 10 m. */
+			dx *= ab * SG_HORIZONTAL; dy *= ab;
 			dir.vx = (int)((fx + dx*rx + dy*ux) * 65536.0);
 			dir.vy = (int)((fy + dx*ry + dy*uy) * 65536.0);
 			dir.vz = (int)((fz + dx*rz + dy*uz) * 65536.0);
