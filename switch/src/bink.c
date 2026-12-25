@@ -637,7 +637,9 @@ static float MusicOutputScale(void)
 		int docked = avp_switch_docked();
 		if (docked != lastDocked) {
 			lastDocked = docked;
-			scale = docked ? 1.0f : handheldScale;
+			/* [Claude 25/12/2026] pedido do usuario: musica das fases 30% mais baixa nos dois modos
+			   (o jogo ficava barulhento demais no tiroteio). TV 100% -> 70%, portatil 50% -> 35%. */
+			scale = (docked ? 1.0f : handheldScale) * 0.7f;
 			avp_diag("musica: modo %s, volume da musica %.0f%%", docked ? "dock (TV)" : "portatil",
 			         scale * 100.0f);
 		}
