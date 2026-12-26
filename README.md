@@ -1,3 +1,4 @@
+[🇧🇷 Leia em Português](README.pt-BR.md)
 # Aliens versus Predator Gold — Nintendo Switch
 
 **Port não oficial (homebrew) do clássico de 1999 da Rebellion, revivido para o Nintendo Switch com vídeo, música, som completos e otimizações feitas sob medida para o hardware do console.**
